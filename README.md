@@ -6,7 +6,15 @@ Android-App (Kotlin), die die Datenbrille **Even Realities G1** und einen **Xbox
 - Bedienung wie am Playdate: Steuerkreuz, **A** (Aktionen, halten = sprechen), **B** (zurück). Die TouchBar der Brille dient als Rückfall.
 - Nimmt Sprache über das Brillenmikrofon auf (LC3), wandelt sie auf dem Handy in PCM um und schickt sie an den Server. Dort transkribiert **Voxtral** sie.
 
-> **Status:** Anforderung und Kontext liegen vor, die Umsetzung beginnt. Gebaut wird nach Spec Kit.
+> **Status:** Erster Rundlauf (F1–F6) ist umgesetzt: App baut, Unit-Tests und Lint sind grün. **Am echten Gerät noch nicht geprüft** – Spike und Abnahme stehen als Checklisten in [docs/spike.md](docs/spike.md) und [docs/abnahme/](docs/abnahme/). Gebaut nach Spec Kit ([specs/001-erster-rundlauf](specs/001-erster-rundlauf/)).
+
+## Schnellstart
+
+```sh
+./gradlew assembleDebug testDebugUnitTest lintDebug
+```
+
+Voraussetzungen und Installation aufs Handy: [docs/bauanleitung.md](docs/bauanleitung.md). Fertige APKs: GitHub Actions → „Android build“ → Artefakt `g1-communicator-debug-apk`.
 
 ## Einstieg
 
@@ -14,7 +22,9 @@ Android-App (Kotlin), die die Datenbrille **Even Realities G1** und einen **Xbox
 | --- | --- |
 | Bau-Agent bzw. Entwickler | **[docs/auftrag.md](docs/auftrag.md)**, die verbindliche Anforderung, danach `docs/kontext/` |
 | Nutzer | [docs/bauanleitung.md](docs/bauanleitung.md) (Installation, Einrichtung, Bedienung) |
-| Agenten-Regeln | [CLAUDE.md](CLAUDE.md) |
+| Agenten-Regeln | [CLAUDE.md](CLAUDE.md), [.specify/memory/constitution.md](.specify/memory/constitution.md) |
+| Architektur | [docs/arc42/](docs/arc42/README.md) |
+| Offenes | [docs/offene-fragen.md](docs/offene-fragen.md), [docs/server-wuensche.md](docs/server-wuensche.md) |
 
 ## Kontext
 
@@ -33,6 +43,6 @@ Android-App (Kotlin), die die Datenbrille **Even Realities G1** und einen **Xbox
 
 - `docs/kontext/even-demo-readme.md` und übernommener Demo-Code: BSD 2-Clause, Copyright (c) 2024 even-realities, siehe [LICENSES/EvenDemoApp-BSD-2-Clause.txt](LICENSES/EvenDemoApp-BSD-2-Clause.txt).
 - `vendor/pocket-concierge-assets/fonts/`: aus Terminus abgeleitete Bitmap-Schrift, SIL Open Font License 1.1, siehe `vendor/pocket-concierge-assets/fonts/LICENSE-OFL.txt`.
-- liblc3 (wenn eingebunden): Apache-2.0.
+- liblc3 (`app/src/main/cpp/liblc3`): Apache-2.0 mit NOTICE, siehe [LICENSES/liblc3-Apache-2.0.txt](LICENSES/liblc3-Apache-2.0.txt).
 
 Eigener Code und Doku: **MIT**, siehe [LICENSE](LICENSE). Das ist mit den Lizenzen der fremden Teile vereinbar: BSD-2 und Apache-2.0 erlauben die Einbindung in ein MIT-Projekt, solange ihre Hinweise erhalten bleiben (bei Apache-2.0 auch LICENSE und NOTICE im APK, z. B. in einem Lizenz-Bildschirm der App). Die Schrift bleibt eigenständig unter OFL 1.1.

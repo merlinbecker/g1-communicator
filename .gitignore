@@ -9,3 +9,7 @@ build/
 .cxx/
 *.keystore
 *.jks
+
+# Lokale Android-Toolchain (nur Replit-Arbeitsumgebung)
+/.toolchain/
+/.kotlin/

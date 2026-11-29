@@ -1,0 +1,1 @@
+- [Android-Build in Replit](android-build.md) — compileSdk 37.1 Pflicht, AGP 9 Eigenheiten, Host-LC3 ohne -lm, Gradle im Hintergrund starten

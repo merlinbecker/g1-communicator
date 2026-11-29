@@ -1,0 +1,74 @@
+name: Android build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: SDK-Pakete (Platform 37.1, NDK, CMake)
+        run: |
+          sdkmanager --install "platforms;android-37.1" "build-tools;36.1.0" \
+            "ndk;28.2.13676358" "cmake;3.31.6" > /dev/null
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Bauen, testen, prüfen
+        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+
+      - name: Testberichte
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: berichte
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.html
+          retention-days: 14
+
+      - name: APK umbenennen
+        run: cp app/build/outputs/apk/debug/app-debug.apk g1-communicator-debug.apk
+
+      - name: Debug-APK als Artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: g1-communicator-debug-apk
+          path: g1-communicator-debug.apk
+          retention-days: 30
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: g1-communicator-debug-apk
+      - name: Release mit APK
+        uses: softprops/action-gh-release@v2
+        with:
+          files: g1-communicator-debug.apk
+          generate_release_notes: true

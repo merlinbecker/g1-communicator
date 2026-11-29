@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brille als Statussymbol (einfarbig) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2,9h2.2a4,4 0,0 1,7.6 0h0.4a4,4 0,0 1,7.6 0H22v2h-1.6a4,4 0,0 1,-7.8 0.6h-1.2a4,4 0,0 1,-7.8 -0.6H2zM8,8a3,3 0,1 0,0 6a3,3 0,1 0,0 -6zM16,8a3,3 0,1 0,0 6a3,3 0,1 0,0 -6z" />
+</vector>

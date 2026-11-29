@@ -1,0 +1,7 @@
+liblc3 – Low Complexity Communication Codec (LC3)
+Copyright 2022 Google LLC
+
+Licensed under the Apache License, Version 2.0 (siehe LICENSES/liblc3-Apache-2.0.txt).
+Quelle: https://github.com/google/liblc3, Commit f9c127fd35975a0494b9e187589501ee984dc4b6 (2026-10-23),
+Verzeichnisse src/ und include/ unverändert übernommen. Eingebunden in G1 Communicator als
+gemeinsam gebaute JNI-Bibliothek libg1lc3.so.
