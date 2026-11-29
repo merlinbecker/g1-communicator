@@ -2,4 +2,4 @@
 
 Format: Frage · Annahme bis zur Klärung · Status
 
-- Lizenz dieses Repos (z. B. MIT oder Apache-2.0)? · Annahme: Der Eigentümer entscheidet, bis dahin keine LICENSE-Datei für eigenen Code · offen
+- Lizenz dieses Repos? · MIT (Entscheidung des Eigentümers 2026-11-29). Fremde Teile behalten ihre Lizenz, die App zeigt alle Lizenzen an · erledigt

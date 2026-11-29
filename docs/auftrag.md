@@ -190,4 +190,5 @@ Jede Stufe einzeln vorführbar. Ergebnis mit Foto bzw. Bildschirmfoto und Log-Au
 | Controller | Xbox Wireless Controller (Steuerkreuz und zwei Tasten A, B werden genutzt) |
 | Wer baut | Ein eigener Agent in diesem Repo. Später übernimmt die Bau-Rolle „arborist“ des Pocket Concierge die Pflege |
 | Darstellung | Gleiche Tilemap und Schrift wie Playdate, eigenes Layout für 576×136 |
+| Lizenz | MIT für eigenen Code. Fremde Teile (BSD-2, Apache-2.0, OFL) behalten ihre Lizenz, ihre Hinweise kommen in einen Lizenz-Bildschirm der App |
 | Audio | Brillenmikrofon, Umwandlung LC3 → PCM auf dem Handy, Transkription mit Voxtral auf dem Server |

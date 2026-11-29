@@ -35,4 +35,4 @@ Android-App (Kotlin), die die Datenbrille **Even Realities G1** und einen **Xbox
 - `vendor/pocket-concierge-assets/fonts/`: aus Terminus abgeleitete Bitmap-Schrift, SIL Open Font License 1.1, siehe `vendor/pocket-concierge-assets/fonts/LICENSE-OFL.txt`.
 - liblc3 (wenn eingebunden): Apache-2.0.
 
-Die Lizenz dieses Repos selbst legt der Eigentümer fest (offener Punkt in [docs/auftrag.md](docs/auftrag.md)).
+Eigener Code und Doku: **MIT**, siehe [LICENSE](LICENSE). Das ist mit den Lizenzen der fremden Teile vereinbar: BSD-2 und Apache-2.0 erlauben die Einbindung in ein MIT-Projekt, solange ihre Hinweise erhalten bleiben (bei Apache-2.0 auch LICENSE und NOTICE im APK, z. B. in einem Lizenz-Bildschirm der App). Die Schrift bleibt eigenständig unter OFL 1.1.
