@@ -1,0 +1,38 @@
+# G1 Communicator
+
+Android-App (Kotlin), die die Datenbrille **Even Realities G1** und einen **Xbox Wireless Controller** mit dem **Pocket Concierge** verbindet, einem privaten Assistenzsystem aus KI-Agenten ([merlinbecker/pocket-concierge](https://github.com/merlinbecker/pocket-concierge)).
+
+- Zeigt die **Karten** des Concierge auf der Brille, im selben 1-Bit-Tilemap-Stil wie Web-UI und Playdate.
+- Bedienung wie am Playdate: Steuerkreuz, **A** (Aktionen, halten = sprechen), **B** (zurück). Die TouchBar der Brille dient als Rückfall.
+- Nimmt Sprache über das Brillenmikrofon auf (LC3), wandelt sie auf dem Handy in PCM um und schickt sie an den Server. Dort transkribiert **Voxtral** sie.
+
+> **Status:** Anforderung und Kontext liegen vor, die Umsetzung beginnt. Gebaut wird nach Spec Kit.
+
+## Einstieg
+
+| Für | Lies |
+| --- | --- |
+| Bau-Agent bzw. Entwickler | **[docs/auftrag.md](docs/auftrag.md)**, die verbindliche Anforderung, danach `docs/kontext/` |
+| Nutzer | [docs/bauanleitung.md](docs/bauanleitung.md) (Installation, Einrichtung, Bedienung) |
+| Agenten-Regeln | [CLAUDE.md](CLAUDE.md) |
+
+## Kontext
+
+| Datei | Inhalt |
+| --- | --- |
+| [docs/kontext/01-pocket-concierge.md](docs/kontext/01-pocket-concierge.md) | Gesamtsystem, Rollen, Ablauf Eingabe → Karte |
+| [docs/kontext/02-geraete-api.md](docs/kontext/02-geraete-api.md) | HTTP-Schnittstelle zum Server (Verkabelung) |
+| [docs/kontext/03-karten-dsl.md](docs/kontext/03-karten-dsl.md) | Kartenformat (Kopie aus dem Server-Repo) |
+| [docs/kontext/04-grafik.md](docs/kontext/04-grafik.md) | Tilemap, Schrift, Renderer, Brillenprofil 576×136 |
+| [docs/kontext/05-g1-protokoll.md](docs/kontext/05-g1-protokoll.md) | BLE-Protokoll der G1 |
+| [docs/kontext/06-audio.md](docs/kontext/06-audio.md) | LC3, PCM, Upload, Voxtral |
+| [docs/kontext/07-controller.md](docs/kontext/07-controller.md) | Xbox-Controller unter Android |
+| [docs/kontext/even-demo-readme.md](docs/kontext/even-demo-readme.md) | Originalprotokoll von Even Realities (Kopie, BSD-2) |
+
+## Lizenzen fremder Teile
+
+- `docs/kontext/even-demo-readme.md` und übernommener Demo-Code: BSD 2-Clause, Copyright (c) 2024 even-realities, siehe [LICENSES/EvenDemoApp-BSD-2-Clause.txt](LICENSES/EvenDemoApp-BSD-2-Clause.txt).
+- `vendor/pocket-concierge-assets/fonts/`: aus Terminus abgeleitete Bitmap-Schrift, SIL Open Font License 1.1, siehe `vendor/pocket-concierge-assets/fonts/LICENSE-OFL.txt`.
+- liblc3 (wenn eingebunden): Apache-2.0.
+
+Die Lizenz dieses Repos selbst legt der Eigentümer fest (offener Punkt in [docs/auftrag.md](docs/auftrag.md)).
