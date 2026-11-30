@@ -15,6 +15,8 @@ Android-App (Kotlin), die die Datenbrille **Even Realities G1** und einen **Xbox
 | Bau-Agent bzw. Entwickler | **[docs/auftrag.md](docs/auftrag.md)**, die verbindliche Anforderung, danach `docs/kontext/` |
 | Nutzer | [docs/bauanleitung.md](docs/bauanleitung.md) (Installation, Einrichtung, Bedienung) |
 | Agenten-Regeln | [CLAUDE.md](CLAUDE.md) |
+| Architektur | [docs/arc42/](docs/arc42/README.md), arc42 mit PlantUML-Diagrammen (C4) im Markdown |
+| Arbeitsweise | Spec Kit, Verfassung in [.specify/memory/constitution.md](.specify/memory/constitution.md) |
 
 ## Kontext
 
@@ -34,5 +36,6 @@ Android-App (Kotlin), die die Datenbrille **Even Realities G1** und einen **Xbox
 - `docs/kontext/even-demo-readme.md` und übernommener Demo-Code: BSD 2-Clause, Copyright (c) 2024 even-realities, siehe [LICENSES/EvenDemoApp-BSD-2-Clause.txt](LICENSES/EvenDemoApp-BSD-2-Clause.txt).
 - `vendor/pocket-concierge-assets/fonts/`: aus Terminus abgeleitete Bitmap-Schrift, SIL Open Font License 1.1, siehe `vendor/pocket-concierge-assets/fonts/LICENSE-OFL.txt`.
 - liblc3 (wenn eingebunden): Apache-2.0.
+- `tools/plantuml/c4/`: lokale Kopie von C4-PlantUML (v2.14.0, leicht angepasst, siehe `VERSION`), MIT, Copyright (c) Ricardo Niepel, kirchsth and contributors, siehe [LICENSES/C4-PlantUML-MIT.txt](LICENSES/C4-PlantUML-MIT.txt). Nur Werkzeug für die Doku, nicht Teil der App.
 
 Eigener Code und Doku: **MIT**, siehe [LICENSE](LICENSE). Das ist mit den Lizenzen der fremden Teile vereinbar: BSD-2 und Apache-2.0 erlauben die Einbindung in ein MIT-Projekt, solange ihre Hinweise erhalten bleiben (bei Apache-2.0 auch LICENSE und NOTICE im APK, z. B. in einem Lizenz-Bildschirm der App). Die Schrift bleibt eigenständig unter OFL 1.1.
