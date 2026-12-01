@@ -6,6 +6,10 @@
 3. Server-Schleife: `GET /health` → `/inbox?since=c&limit=20` bis leer → `/events?since=c` (SSE). Jede Karte: `CardDeck.add`, Cursor + Karten speichern, auf neueste Karte springen.
 4. Abbruch: Status „offline“, Backoff 1, 2, 4 … 60 s, dann ab 3.
 
+Der SSE-Empfänger wartet bei vollem Puffer auf die Verarbeitung, statt Karten zu
+verwerfen. Beim Serverwechsel wird die alte Verbindung beendet und ihr Ende
+abgewartet; erst dann werden Karten, Cursor, Fokus und Vormerkungen zurückgesetzt.
+
 ## Karte auf die Brille
 1. Jede Zustandsänderung stößt die Anzeige-Schleife an (konfliert: neuester Stand gewinnt).
 2. Rendern 576×136 → Hash; gleich wie zuletzt → nichts senden.
@@ -18,6 +22,10 @@ A kurz → Overlay offen → A → `CardSession.confirm`: Eintrag sofort „vorg
 
 ## Sprechen
 1. A ≥ 250 ms oder `0xF5 0x17` → `TalkStart`. Prüft `stt`; wählt Brille (verbunden) oder Handy.
+   Der Lebenszyklus reserviert den Start vor dem ersten Warten auf eine BLE-Antwort.
+   Weitere Starts werden abgewiesen. Ein Loslassen während des Starts wird gemerkt:
+   Sobald der Start abgeschlossen ist, wird das Mikrofon ausgeschaltet und diese
+   Aufnahme ohne Upload verworfen.
 2. Brille: `0x0E 0x01` an rechts; `0xF1 seq data` → `Lc3Stream` → `Lc3Decoder` (PLC bei Lücken) → PCM-Datei. Anzeige „● Aufnahme n s“.
 3. Loslassen / `0xF5 0x18` / 30 s → `0x0E 0x00`, 150 ms warten, Datei abschließen (< 0,5 s → verwerfen).
 4. Upload: `GET /rec/{id}` (welche Stücke da) → fehlende `PUT …/chunk/n` (64000 Byte) → `POST …/done`; 409 → fehlende nachsenden. Erst nach Erfolg Datei löschen; bei Netzfehler später erneut.

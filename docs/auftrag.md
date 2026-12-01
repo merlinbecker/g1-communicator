@@ -60,6 +60,7 @@ Externe Quellen, die du lesen darfst und solltest:
 1. **Spec Kit** (<https://github.com/github/spec-kit>) wie im Server-Repo: zuerst `constitution`, dann je Feature `specify` → `plan` → `tasks` → `implement`. Kein Code ohne Spec und Plan. Die Specs liegen unter `specs/NNN-name/`.
 2. **Spike zuerst** (Abschnitt 9): offene technische Fragen am echten Gerät klären und das Ergebnis in `docs/spike.md` festhalten, bevor die große Umsetzung beginnt.
 3. **Doku auf Deutsch**, Code und Bezeichner auf Englisch. arc42 knapp unter `docs/arc42/`, ein Dokument pro Kapitel, mit Entscheidungen (ADR) in Kapitel 9.
+   **Diagramme:** alle Grafiken als PlantUML mit C4-PlantUML direkt im Markdown (```` ```plantuml ````), keine Bilder, kein Mermaid. DIN A4 hochkant, wenige Elemente, Fokus auf das Warum. Gerendert nur lokal und in der CI (`tools/plantuml/pumldoc.py`, Workflow „Docs“). Das arc42-Gerüst liegt unter `docs/arc42/`, die Verfassung unter `.specify/memory/constitution.md`.
 4. **Kleine, nachvollziehbare Commits**. Änderungen per Branch und Pull Request auf `main`.
 5. **Öffentliches Repo:** keine Tokens, Passwörter, Hostnamen, Tailnet-Namen, IP-Adressen, E-Mail-Adressen oder sonstigen persönlichen Daten. Beispielwerte sind sichtbar falsch (`https://example.ts.net`, `TOKEN_HIER`).
 6. **Ehrlich dokumentieren:** Was nur am echten Gerät prüfbar ist, steht als Checkliste in `docs/abnahme/`, statt als „getestet“ zu gelten.

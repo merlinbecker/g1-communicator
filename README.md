@@ -23,8 +23,9 @@ Voraussetzungen und Installation aufs Handy: [docs/bauanleitung.md](docs/bauanle
 | Bau-Agent bzw. Entwickler | **[docs/auftrag.md](docs/auftrag.md)**, die verbindliche Anforderung, danach `docs/kontext/` |
 | Nutzer | [docs/bauanleitung.md](docs/bauanleitung.md) (Installation, Einrichtung, Bedienung) |
 | Agenten-Regeln | [CLAUDE.md](CLAUDE.md), [.specify/memory/constitution.md](.specify/memory/constitution.md) |
-| Architektur | [docs/arc42/](docs/arc42/README.md) |
+| Architektur | [docs/arc42/](docs/arc42/README.md), arc42 mit PlantUML-Diagrammen (C4) im Markdown |
 | Offenes | [docs/offene-fragen.md](docs/offene-fragen.md), [docs/server-wuensche.md](docs/server-wuensche.md) |
+| Arbeitsweise | Spec Kit, Verfassung in [.specify/memory/constitution.md](.specify/memory/constitution.md) |
 
 ## Kontext
 
@@ -44,5 +45,6 @@ Voraussetzungen und Installation aufs Handy: [docs/bauanleitung.md](docs/bauanle
 - `docs/kontext/even-demo-readme.md` und übernommener Demo-Code: BSD 2-Clause, Copyright (c) 2024 even-realities, siehe [LICENSES/EvenDemoApp-BSD-2-Clause.txt](LICENSES/EvenDemoApp-BSD-2-Clause.txt).
 - `vendor/pocket-concierge-assets/fonts/`: aus Terminus abgeleitete Bitmap-Schrift, SIL Open Font License 1.1, siehe `vendor/pocket-concierge-assets/fonts/LICENSE-OFL.txt`.
 - liblc3 (`app/src/main/cpp/liblc3`): Apache-2.0 mit NOTICE, siehe [LICENSES/liblc3-Apache-2.0.txt](LICENSES/liblc3-Apache-2.0.txt).
+- `tools/plantuml/c4/`: lokale Kopie von C4-PlantUML (v2.14.0, leicht angepasst, siehe `VERSION`), MIT, Copyright (c) Ricardo Niepel, kirchsth and contributors, siehe [LICENSES/C4-PlantUML-MIT.txt](LICENSES/C4-PlantUML-MIT.txt). Nur Werkzeug für die Doku, nicht Teil der App.
 
 Eigener Code und Doku: **MIT**, siehe [LICENSE](LICENSE). Das ist mit den Lizenzen der fremden Teile vereinbar: BSD-2 und Apache-2.0 erlauben die Einbindung in ein MIT-Projekt, solange ihre Hinweise erhalten bleiben (bei Apache-2.0 auch LICENSE und NOTICE im APK, z. B. in einem Lizenz-Bildschirm der App). Die Schrift bleibt eigenständig unter OFL 1.1.

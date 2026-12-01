@@ -1,6 +1,6 @@
 # Tasks 001: Erster Rundlauf
 
-**Tests**: `./gradlew testDebugUnitTest` (Verfassung IV)
+**Tests**: `./gradlew testDebugUnitTest` (Auftrag Abschnitt 7, Verfassung V)
 
 ## Phase 0: Grundlage
 - [x] T001 Gradle-Projekt (Version Catalog, AGP 9.5, compileSdk 37.1), Assets aus `vendor/`, Lizenz-Assets

@@ -1,43 +1,49 @@
+<!--
+Sync Impact Report (neu → 1.0.0, 2026-11-30)
+- Erste Fassung. Prinzipien I–VI fassen nur zusammen, was in CLAUDE.md und docs/auftrag.md schon steht.
+- Prinzip VII „Spec Kit, arc42 und Diagramme“: Regel des Nutzers für alle Repos (wie pocket-concierge, dort Prinzip VIII).
+- Angeglichen: CLAUDE.md (= AGENTS.md), docs/auftrag.md (Abschnitt 4), docs/bauanleitung.md (Abschnitt 6)
+- Vorlagen von Spec Kit: unverändert
+-->
 # G1 Communicator Constitution
 
-Grundsätze für alle Specs, Pläne und Umsetzungen in diesem Repo. Vorbild ist die Verfassung des Pocket Concierge; bei Widerspruch zwischen dieser Datei und anderen Dokumenten gilt diese Verfassung.
+Grundsätze für alle Specs, Pläne und Umsetzungen in diesem Repo. Sie fassen die Regeln aus `CLAUDE.md` und die verbindliche Anforderung `docs/auftrag.md` zusammen. Bei Widerspruch gilt `docs/auftrag.md`; diese Verfassung und `CLAUDE.md` werden angeglichen.
 
 ## Kernprinzipien
 
-### I. Öffentlich und ohne persönliche Daten (nicht verhandelbar)
-Das Repo ist öffentlich. Keine Tokens, Passwörter, Hostnamen, Tailnet-Namen, IP-Adressen, E-Mail-Adressen oder sonstigen persönlichen Daten in Code, Doku, Tests oder Commits. Beispielwerte sind sichtbar falsch: `https://example.ts.net`, `TOKEN_HIER`. Das Geräte-Token wird nur auf dem Gerät verschlüsselt gespeichert und nie geloggt.
+### I. Der Auftrag ist verbindlich
+`docs/auftrag.md` ist die verbindliche Anforderung, `docs/kontext/` der gesamte Kontext. Nichts gilt als bekannt, was dort nicht steht. Fehlt etwas, kommt die Frage mit einer begründeten Annahme nach `docs/offene-fragen.md`, statt zu raten oder stehen zu bleiben. Die Entscheidungen des Auftraggebers (Auftrag, Abschnitt 12) und die Technik-Vorgaben (Abschnitt 5) gelten.
 
-### II. Dünne App
-Die App zeigt Karten an, nimmt Eingaben und Sprache auf und reicht sie weiter. Inhalte und Logik liegen beim Server (Pocket Concierge). Neue Darstellungen kommen über die Karten-DSL, nicht über neue App-Versionen. Die App spricht nur mit der Geräte-API des Servers.
+### II. Die App ist nur ein Gerät
+Die App zeigt an, nimmt Eingaben an und reicht sie weiter; alle Intelligenz liegt auf dem Server. Sie spricht nur mit der Geräte-API des eigenen Servers per HTTPS und per Bluetooth mit Brille und Controller, ruft keine KI-Dienste auf und schickt keine Daten an Dritte. Der Server (`pocket-concierge`) wird hier nicht geändert; Bedarf an ihn kommt in `docs/server-wuensche.md`.
 
-### III. Nichts geht verloren
-Cursor (`seq`) dauerhaft speichern, nach Abbruch ab dem Cursor weitermachen. Aufnahmen bleiben lokal, bis der Server sie quittiert. Interaktionen tragen eine eindeutige `id` und dürfen wiederholt werden. Unbekannte oder kaputte Karten werden zur Textkarte, nie zum Absturz.
+### III. Öffentliches Repo
+Keine Tokens, Passwörter, Hostnamen, Tailnet-Namen, IP-Adressen, E-Mail-Adressen oder persönlichen Daten, auch nicht in Tests, Logs, Screenshots oder Commit-Nachrichten. Beispielwerte sind sichtbar falsch (`https://example.ts.net`, `TOKEN_HIER`).
 
-### IV. Testbar ohne Gerät, ehrlich mit Gerät (nicht verhandelbar)
-Logik ohne Android-Abhängigkeit (Renderer, Protokoll, Eingabe, Kartenlogik, Upload, LC3) ist mit Unit-Tests auf dem Rechner abgedeckt. Was nur am echten Gerät prüfbar ist (BLE, Brille, Controller, Mikrofon, Tailnet), steht als Checkliste in `docs/abnahme/` und gilt erst nach dem Haken dort als bestätigt, nie als „getestet“.
+### IV. Spike zuerst
+Offene technische Fragen (Auftrag, Abschnitt 9) werden am echten Gerät geklärt und mit Messwerten und Entscheidungen in `docs/spike.md` festgehalten, bevor die große Umsetzung beginnt.
 
-### V. Sparsam
-Kein Dauer-Polling: SSE mit Ping. Bildübertragung zur Brille nur bei Änderung. Ein Foreground Service, keine weiteren Hintergrunddienste.
+### V. Ehrlich dokumentieren
+Was nur am echten Gerät prüfbar ist, steht als Checkliste unter `docs/abnahme/` und gilt nicht als „getestet“. Es gelten die nichtfunktionalen Ziele aus Auftrag, Abschnitt 7. Die Bauanleitung (`docs/bauanleitung.md`) wird bei jeder Änderung an Build, Einrichtung oder Bedienung nachgezogen.
 
-### VI. Architektur aktuell
-`docs/arc42/` beschreibt die Architektur, ein Dokument pro Kapitel, Entscheidungen als ADR in Kapitel 9. Jede Spec nennt die betroffenen Kapitel, jede Umsetzung zieht sie im selben Commit nach.
+### VI. Lizenzen fremder Teile erhalten
+Eigener Code und Doku stehen unter MIT. Fremde Teile behalten ihre Lizenz und ihre Hinweise (BSD-2 der Demo, Apache-2.0 mit NOTICE für liblc3, OFL 1.1 für die Schrift, MIT für C4-PlantUML); Texte unter `LICENSES/`, Übersicht im README.
 
-### VII. Lizenzen respektieren
-Eigener Code steht unter MIT. Übernommene Teile behalten ihre Lizenz (EvenDemoApp BSD-2-Clause, liblc3 Apache-2.0 mit NOTICE, Schrift SIL OFL 1.1 ohne den Namen „Terminus“). Alle Lizenztexte liegen in `LICENSES/` und sind in der App unter „Lizenzen“ einsehbar.
+### VII. Spec Kit, arc42 und Diagramme (gilt für alle Repos des Nutzers)
+Das Repo arbeitet mit Spec Kit und beschreibt seine Architektur als arc42 unter `docs/arc42/`, ein Kapitel je Markdown-Datei, Entscheidungen (ADR) in Kapitel 9. Alle Grafiken entstehen als PlantUML mit C4-PlantUML aus der lokalen Kopie unter `tools/plantuml/c4/`, direkt als ```` ```plantuml ````-Block im Markdown; Bilder oder eigene Diagrammdateien werden nicht eingecheckt. Strukturen als C4 (Kontext, Container, Komponente, Verteilung), Abläufe als Sequenz. Jedes Diagramm passt auf DIN A4 hochkant (höchstens 800 × 1200 px), ist eher vertikal, hat wenige Elemente und zeigt das Warum statt Implementierungsdetails, die in den Text gehören. Gerendert wird nur lokal und in der CI, nie über einen fremden Online-Renderer. Mermaid ist nicht erlaubt; die CI „Docs“ prüft Renderbarkeit, Format und dass kein Mermaid vorkommt (`tools/plantuml/pumldoc.py check --require-render`).
 
-## Sprache
+## Sprache und Doku
 
-Doku, Kommentare, Specs und Commit-Messages auf Deutsch. Bezeichner im Code auf Englisch.
+Doku auf Deutsch, Code und Bezeichner auf Englisch. arc42 knapp, ein Dokument pro Kapitel.
 
 ## Arbeitsablauf
 
-1. Spec Kit: `constitution` → je Vorhaben `specify` → `plan` → `tasks` → `implement`. Kein Code ohne Spec und Plan. Specs unter `specs/NNN-name/`.
-2. Offene technische Fragen zuerst im Spike am Gerät klären (`docs/spike.md`).
-3. Kleine Commits, Branch und Pull Request auf `main`. CI (`Android build`) muss grün sein: `assembleDebug`, `testDebugUnitTest`, `lintDebug`.
-4. Wünsche an den Server nur in `docs/server-wuensche.md`, das Server-Repo wird von hier aus nicht geändert.
+1. Spec Kit: `constitution`, dann je Feature `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`. Kein Code ohne Spec und Plan. Specs unter `specs/NNN-name/`.
+2. Kleine, nachvollziehbare Commits. Änderungen per Branch und Pull Request auf `main`.
+3. arc42 und Diagramme mit der Änderung nachziehen, die sie betrifft.
 
 ## Governance
 
-Diese Verfassung steht über einzelnen Specs und Plänen. Änderungen per Commit mit kurzer Begründung; Version nach SemVer.
+Diese Verfassung steht über einzelnen Specs und Plänen. Änderungen per Commit mit kurzer Begründung; Version nach SemVer (MAJOR: Prinzip entfällt oder ändert sich grundlegend, MINOR: neues Prinzip, PATCH: Klarstellung).
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-29
+**Version**: 1.0.0 | **Ratified**: 2026-11-30 | **Last Amended**: 2026-11-30

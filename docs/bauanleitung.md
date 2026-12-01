@@ -187,3 +187,10 @@ git push origin v0.1.0
 ```
 
 Vorher `versionName`/`versionCode` in `app/build.gradle.kts` erhöhen.
+
+**Doku und Diagramme** (schon eingerichtet): Der Workflow „Docs“ (`.github/workflows/docs.yml`) rendert alle `plantuml`-Blöcke der Markdown-Dateien lokal, prüft A4 hochkant und dass kein Mermaid vorkommt. Lokal dasselbe (Java, Graphviz und die `plantuml.jar` aus `tools/plantuml/plantuml.lock` nötig):
+
+```sh
+PLANTUML_JAR=/pfad/zu/plantuml.jar python3 tools/plantuml/pumldoc.py check --require-render
+python3 tools/plantuml/pumldoc.py render docs/arc42/05-bausteinsicht.md --out /tmp/svg   # Vorschau als SVG
+```

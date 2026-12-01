@@ -1,12 +1,19 @@
 # 3. Kontextabgrenzung
 
-```
-   Xbox-Controller ──BT HID──┐
-                             ▼
-  G1 links ◀──BLE (NUS)──▶ [ G1 Communicator (Android) ] ──HTTPS im Tailnet──▶ Pocket Concierge
-  G1 rechts ◀──BLE (NUS)──▶        ▲                                           (Geräte-API)
-                                   │
-                              Nutzer (Touch)
+```plantuml
+@startuml
+!include C4_Context.puml
+!include stil.puml
+!pragma layout smetana
+LAYOUT_TOP_DOWN()
+Person(user, "Nutzer", "Bedient die App per Touch oder Controller")
+System(app, "G1 Communicator", "Zeigt Karten und überträgt Eingaben und Sprache")
+System_Ext(glasses, "Even Realities G1", "Anzeige und Mikrofon, zwei Bügel")
+System_Ext(server, "Pocket Concierge", "Verarbeitet Anfragen im privaten Netz")
+Rel_D(user, app, "Wählt Aktionen und spricht")
+Rel_D(app, glasses, "Karten und Audio", "BLE")
+Rel_D(app, server, "Karten, Eingaben und Aufnahmen", "HTTPS im Tailnet")
+@enduml
 ```
 
 | Partner | Schnittstelle | Inhalt |

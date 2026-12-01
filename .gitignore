@@ -13,3 +13,5 @@ build/
 # Lokale Android-Toolchain (nur Replit-Arbeitsumgebung)
 /.toolchain/
 /.kotlin/
+__pycache__/
+/generated-artifacts/

@@ -1,0 +1,2 @@
+# Nur für Tests der Dokumentationswerkzeuge, nicht für die Android-App.
+pytest==9.2.0
