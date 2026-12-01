@@ -91,6 +91,15 @@ class CardSession(
 
     fun setSilent(on: Boolean) { silent = on }
 
+    /** Ein anderer Server hat einen eigenen Cursor und eigene Karten-/Checklisten-IDs. */
+    fun resetServer() {
+        deck.reset()
+        pending.clear()
+        index = 0
+        view = ViewState()
+        info = ""
+    }
+
     /** Verarbeitet einen Befehl. Rückgabe: zu sendende Interaktion oder null. */
     fun handle(cmd: Command): Interaction? {
         when (cmd) {

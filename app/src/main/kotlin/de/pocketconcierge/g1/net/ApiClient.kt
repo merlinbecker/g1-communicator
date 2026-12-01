@@ -5,6 +5,7 @@ import de.pocketconcierge.g1.card.CardParser
 import de.pocketconcierge.g1.session.Interaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -135,7 +136,11 @@ class ApiClient(
         val listener = object : EventSourceListener() {
             override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
                 if (type != null && type != "card") return
-                trySend(CardParser.parse(data, id?.toLongOrNull()))
+                // OkHttp ruft dies auf seinem IO-Thread auf: bei langsamer Persistenz warten,
+                // statt Karten zu verlieren und später einen höheren Cursor zu speichern.
+                if (trySendBlocking(CardParser.parse(data, id?.toLongOrNull())).isFailure) {
+                    eventSource.cancel()
+                }
             }
 
             override fun onClosed(eventSource: EventSource) {

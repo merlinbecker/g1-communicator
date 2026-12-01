@@ -13,6 +13,17 @@ class CardDeckTest {
             append("}")
         })
 
+    @Test fun newServerStartsWithItsOwnCursor() {
+        val d = CardDeck(initialSince = 9000)
+        d.add(listOf(card(9001)))
+        d.reset()
+        assertEquals(0L, d.since)
+        assertEquals(emptyList<Card>(), d.cards)
+        d.add(listOf(card(1), card(2)))
+        assertEquals(2L, d.since)
+        assertEquals(listOf(1L, 2L), d.cards.map { it.id })
+    }
+
     @Test fun ignoresDuplicatesAndTracksSince() {
         val d = CardDeck()
         assertEquals(2, d.add(listOf(card(1), card(2))).added)

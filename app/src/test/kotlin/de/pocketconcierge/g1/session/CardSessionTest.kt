@@ -22,6 +22,26 @@ class CardSessionTest {
     )
     private val plain = CardParser.parse("""{"id":11,"title":"Info","elements":[{"t":"text","s":"Hallo"}]}""")
 
+    @Test fun switchingServerClearsCursorAndPendingCheckmarks() {
+        val s = session()
+        s.addCards(listOf(checklist, CardParser.parse("""{"id":9000,"title":"Alt"}""")))
+        s.show(1)
+        s.handle(Command.Confirm)
+        s.handle(Command.Confirm)
+        assertEquals("check", s.snapshot().view.pending["m"])
+        s.setInfo("alter Server")
+        s.resetServer()
+        assertEquals(0L, s.snapshot().since)
+        assertEquals(0, s.index)
+        assertNull(s.current)
+        assertEquals("", s.info)
+        // Selbst dieselbe Karten-ID auf dem neuen Server darf keinen alten Haken erben.
+        s.addCards(listOf(checklist.copy(id = 1)))
+        assertEquals(1L, s.snapshot().since)
+        s.addCards(listOf(checklist))
+        assertTrue(s.snapshot().view.pending.isEmpty())
+    }
+
     @Test fun jumpsToNewestCard() {
         val s = session()
         s.addCards(listOf(checklist, plain))

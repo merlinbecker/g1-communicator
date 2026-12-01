@@ -114,9 +114,7 @@ class Communicator(private val context: Context) {
             )
             publish()
             launch { settings.flow.collect { s -> _state.value = _state.value.copy(settings = s) } }
-            launch {
-                settings.flow.map { it.serverUrl to it.hasToken }.distinctUntilChanged().collect { restartServer() }
-            }
+            restartServer()
             launch { glasses.status.collect { g -> _state.value = _state.value.copy(glasses = g); if (g.ready) kickDisplay() } }
             launch { glasses.events.collect { onGlassesEvent(it) } }
             launch { interactionLoop() }
@@ -183,7 +181,7 @@ class Communicator(private val context: Context) {
     // ------------------------------------------------------------ Server
 
     private suspend fun restartServer() {
-        serverJob?.cancel()
+        serverJob?.cancelAndJoin()
         val s = settings.current()
         val token = settings.token()
         api = null
@@ -249,7 +247,9 @@ class Communicator(private val context: Context) {
         }
     }
 
-    suspend fun saveServer(url: String, token: String?) = withContext(main) {
+    private val serverSettingsMutex = Mutex()
+
+    suspend fun saveServer(url: String, token: String?) = withContext(main) { serverSettingsMutex.withLock {
         ApiClient.parseBase(url) // wirft bei ungültiger Adresse
         val old = settings.current().serverUrl
         if (old.isNotBlank() && old != url.trim().trimEnd('/')) {
@@ -258,15 +258,14 @@ class Communicator(private val context: Context) {
             serverJob?.cancelAndJoin()
             serverJob = null
             api = null
-            session.deck.reset()
-            session.show(0)
+            session.resetServer()
             settings.resetCards()
             publish()
         }
         if (token != null) settings.setToken(token)
         settings.setServer(url)
         restartServer()
-    }
+    } }
 
     suspend fun sendText(text: String): Result<String?> {
         val c = api ?: return Result.failure(IllegalStateException("Nicht verbunden"))
@@ -344,6 +343,7 @@ class Communicator(private val context: Context) {
         if (!recGate.tryStart()) return@launch
         val h = _state.value.health
         if (h != null && !h.sttReady) { recGate.reset(); setInfo("Spracherkennung auf dem Server nicht eingerichtet"); return@launch }
+        try {
         val source = if (preferred == RecSource.GLASSES && glasses.status.value.ready) RecSource.GLASSES else RecSource.PHONE
         val w = store.start()
         synchronized(recLock) { writer = w }
@@ -367,7 +367,7 @@ class Communicator(private val context: Context) {
         session.setRecording("● Aufnahme 0 s")
         publish()
         // Wurde A schon losgelassen, während das Mikrofon startete? Dann jetzt beenden.
-        if (recGate.started()) { finishRecording(); return@launch }
+        if (recGate.started()) { abortRecording("Aufnahme während des Starts beendet"); return@launch }
         recTicker = scope.launch {
             while (isActive) {
                 delay(1000)
@@ -381,6 +381,12 @@ class Communicator(private val context: Context) {
                 if (sec >= RecordingStore.MAX_SECONDS) { stopRecording(); break }
             }
         }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            withContext(kotlinx.coroutines.NonCancellable) { abortRecording("Aufnahme abgebrochen") }
+            throw e
+        } catch (e: Exception) {
+            abortRecording("Aufnahme konnte nicht gestartet werden")
+        }
     }
 
     private fun onAudio(seq: Int, data: ByteArray) {
@@ -388,6 +394,9 @@ class Communicator(private val context: Context) {
     }
 
     private suspend fun abortRecording(msg: String) {
+        phoneMic.stop()
+        G1Service.startMicrophone(context, false)
+        glasses.mic(false)
         synchronized(recLock) {
             writer?.let { store.discard(it) }
             writer = null

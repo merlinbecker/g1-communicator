@@ -6,6 +6,9 @@ import de.pocketconcierge.g1.session.Interaction
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.flow.collect
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -80,6 +83,23 @@ class ApiClientTest {
         assertEquals("j9", job)
         val body = requests[0].body.readUtf8()
         assertEquals("""{"id":"g1-000000000001","card":7,"action":"check","item":"m"}""", body)
+    }
+
+    @Test fun burstWithSlowPersistenceLosesNoCards() = runBlocking {
+        val count = 300 // deutlich mehr als der callbackFlow-Puffer
+        handler = {
+            MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
+                (1..count).joinToString("") { "id: $it\nevent: card\ndata: {\"id\":$it,\"title\":\"Karte\"}\n\n" },
+            )
+        }
+        val received = mutableListOf<Long>()
+        withTimeout(10_000) {
+            api().events(0).take(count).collect { card ->
+                delay(2) // langsames Speichern auf dem Handy nachbilden
+                received += card.id!!
+            }
+        }
+        assertEquals((1L..count.toLong()).toList(), received)
     }
 
     @Test fun eventsStreamCards() = runBlocking {
