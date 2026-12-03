@@ -223,6 +223,12 @@ class G1Glasses(private val context: Context, private val scope: CoroutineScope)
         return r.size > 1 && (r[1].toInt() and 0xff) == G1Protocol.RESP_OK
     }
 
+    /** Winkel für „Kopf gehoben“ setzen (rechts). Antwort 0B C9 = Erfolg. */
+    suspend fun headUpAngle(degrees: Int): Boolean = sendLock.withLock {
+        val r = right?.request(G1Protocol.headUpAngle(degrees), 1500) { it.isNotEmpty() && (it[0].toInt() and 0xff) == G1Protocol.CMD_HEAD_UP_ANGLE }
+        r != null && G1Protocol.isHeadUpAngleOk(r)
+    }
+
     companion object {
         private const val TAG = "G1Glasses"
         const val HEARTBEAT_MS = 8000L

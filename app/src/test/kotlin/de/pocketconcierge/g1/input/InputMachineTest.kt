@@ -1,6 +1,8 @@
 package de.pocketconcierge.g1.input
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class InputMachineTest {
@@ -55,5 +57,79 @@ class InputMachineTest {
         assertEquals(KeyMap.SWAPPED_AB, KeyMap.parse(KeyMap.SWAPPED_AB.serialize()))
         assertEquals(KeyMap.DEFAULT, KeyMap.parse("unsinn"))
         assertEquals(Button.B, KeyMap.SWAPPED_AB.buttonFor(KeyMap.KEYCODE_BUTTON_A))
+    }
+
+    // ------------------------------------------------------------ Spec 002: USB-Gamepad, Sprechtaste
+
+    @Test fun talkKeyStartsImmediatelyAndStopsOnRelease() {
+        m.press(Button.TALK, 0)
+        assertEquals(listOf(Command.TalkStart), out)
+        assertFalse(m.needsTick) // kein Warten auf 250 ms
+        m.release(Button.TALK, 5000)
+        assertEquals(listOf(Command.TalkStart, Command.TalkStop), out)
+    }
+
+    @Test fun talkKeyShortTapStillStartsAndStops() {
+        m.press(Button.TALK, 0); m.release(Button.TALK, 30)
+        assertEquals(listOf(Command.TalkStart, Command.TalkStop), out)
+    }
+
+    @Test fun talkKeyResetStops() {
+        m.press(Button.TALK, 0); m.reset()
+        assertEquals(listOf(Command.TalkStart, Command.TalkStop), out)
+        m.release(Button.TALK, 100)
+        assertEquals(2, out.size)
+    }
+
+    @Test fun aDuringTalkKeyNeitherConfirmsNorStartsTwice() {
+        m.press(Button.TALK, 0)
+        m.press(Button.A, 10); m.tick(500); m.release(Button.A, 600)
+        m.release(Button.TALK, 700)
+        assertEquals(listOf(Command.TalkStart, Command.TalkStop), out)
+    }
+
+    @Test fun talkKeyIgnoredWhileALongPressTalks() {
+        m.press(Button.A, 0); m.tick(300)
+        m.press(Button.TALK, 400); m.release(Button.TALK, 500)
+        m.release(Button.A, 900)
+        assertEquals(listOf(Command.TalkStart, Command.TalkStop), out)
+    }
+
+    @Test fun usbMapUsesAForTalkAndXForConfirm() {
+        val k = KeyMap.USB_PTT
+        assertEquals(Button.TALK, k.buttonFor(KeyMap.KEYCODE_BUTTON_A))
+        assertEquals(Button.A, k.buttonFor(KeyMap.KEYCODE_BUTTON_X))
+        assertEquals(Button.B, k.buttonFor(KeyMap.KEYCODE_BUTTON_B))
+        assertEquals(Button.DOWN, k.buttonFor(KeyMap.KEYCODE_DPAD_DOWN))
+        assertEquals(KeyMap.KEYCODE_BUTTON_A, k.talkKey)
+        assertEquals(k, KeyMap.parse(k.serialize()))
+        assertNull(KeyMap.DEFAULT.talkKey)
+        assertNull(KeyMap.SWAPPED_AB.talkKey)
+    }
+
+    @Test fun learnTalkKey() {
+        // Anlernen auf Y: Y spricht, A ist wieder frei und übernimmt „A“ (aktivieren) nicht doppelt
+        val y = KeyMap.USB_PTT.withTalkKey(KeyMap.KEYCODE_BUTTON_Y)
+        assertEquals(Button.TALK, y.buttonFor(KeyMap.KEYCODE_BUTTON_Y))
+        assertNull(y.buttonFor(KeyMap.KEYCODE_BUTTON_A))
+        assertEquals(Button.A, y.buttonFor(KeyMap.KEYCODE_BUTTON_X))
+        assertEquals(1, y.map.values.count { it == Button.TALK })
+        // Anlernen aus der Xbox-Belegung: es entsteht die USB-Belegung mit der gelernten Taste
+        val fromXbox = KeyMap.DEFAULT.withTalkKey(KeyMap.KEYCODE_BUTTON_Y)
+        assertEquals(Button.TALK, fromXbox.buttonFor(KeyMap.KEYCODE_BUTTON_Y))
+        assertEquals(Button.A, fromXbox.buttonFor(KeyMap.KEYCODE_BUTTON_X))
+        // Anlernen auf X (bisher „A“): die alte Sprechtaste A wird wieder „A“, damit Aktionen erreichbar bleiben
+        val x = KeyMap.USB_PTT.withTalkKey(KeyMap.KEYCODE_BUTTON_X)
+        assertEquals(Button.TALK, x.buttonFor(KeyMap.KEYCODE_BUTTON_X))
+        assertEquals(Button.A, x.buttonFor(KeyMap.KEYCODE_BUTTON_A))
+    }
+
+    @Test fun usbMapThroughMachine() {
+        val k = KeyMap.USB_PTT
+        m.press(k.buttonFor(KeyMap.KEYCODE_BUTTON_A)!!, 0)
+        m.release(k.buttonFor(KeyMap.KEYCODE_BUTTON_A)!!, 2000)
+        m.press(k.buttonFor(KeyMap.KEYCODE_BUTTON_X)!!, 3000)
+        m.release(k.buttonFor(KeyMap.KEYCODE_BUTTON_X)!!, 3050)
+        assertEquals(listOf(Command.TalkStart, Command.TalkStop, Command.Confirm), out)
     }
 }
