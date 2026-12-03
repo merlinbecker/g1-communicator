@@ -3,6 +3,8 @@ package de.pocketconcierge.g1.net
 import de.pocketconcierge.g1.card.Card
 import de.pocketconcierge.g1.card.CardParser
 import de.pocketconcierge.g1.session.Interaction
+import de.pocketconcierge.g1.tiles.TileEnvelope
+import de.pocketconcierge.g1.tiles.TileParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
@@ -23,6 +25,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -48,6 +51,36 @@ data class Health(val ok: Boolean, val agent: String?, val stt: String?, val acc
 data class Inbox(val cards: List<Card>, val next: Long)
 
 data class RecStatus(val have: List<Int>, val status: String?)
+
+/**
+ * Abruf mit Formatweiche (Vertrag tiles-1 § 3): [tiles] = der Server hat `X-PDC-Format: tiles-1` geantwortet,
+ * dann stehen Hüllen in [envelopes], sonst Karten-JSON in [cards]. [bestand] fehlt bei alten Servern (null).
+ */
+data class FeedInbox(
+    val tiles: Boolean,
+    val cards: List<Card>,
+    val envelopes: List<TileEnvelope>,
+    val next: Long,
+    val bestand: Set<Long>?,
+)
+
+/** Ereignisse aus /events mit Formatweiche. [Format] kommt zuerst, beim Öffnen des Stroms. */
+sealed interface FeedEvent {
+    data class Format(val tiles: Boolean) : FeedEvent
+    data class LegacyCard(val card: Card) : FeedEvent
+    data class Envelope(val envelope: TileEnvelope) : FeedEvent
+    data class Bestand(val ids: Set<Long>) : FeedEvent
+    data class Removed(val id: Long?, val key: String?) : FeedEvent
+}
+
+/** Kopplung mit Gerätecode (Server-Spec 023, Vertrag geraete-api.md). */
+data class PairingStart(val secret: String, val code: String, val ttlSeconds: Int, val intervalSeconds: Int)
+
+sealed interface PairingResult {
+    data object Pending : PairingResult
+    data class Done(val key: String, val device: String?, val name: String?) : PairingResult
+    data object Expired : PairingResult
+}
 
 /**
  * Geräte-API des Pocket Concierge (docs/kontext/02-geraete-api.md). Nur HTTPS, Token als `X-Token`.
@@ -128,6 +161,102 @@ class ApiClient(
         callJson(request(url("rec/$recId/done")).post(body.toRequestBody(JSON)).build())
     }
 
+    // ------------------------------------------------------------ Format tiles-1
+
+    /** /inbox mit `X-PDC-Format: tiles-1`; die Antwort entscheidet über das Format. */
+    suspend fun inboxFeed(since: Long, limit: Int = 20): FeedInbox {
+        val req = request(url("inbox", "since" to since.toString(), "limit" to limit.toString()))
+            .header(FORMAT_HEADER, TILES).get().build()
+        val (o, headers) = callJsonWithHeaders(req)
+        val tiles = headers[FORMAT_HEADER] == TILES
+        val list = (o["cards"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+        val next = (o["next"] as? JsonPrimitive)?.longOrNull ?: since
+        val bestand = ids(o["bestand"])
+        return if (tiles) FeedInbox(true, emptyList(), list.mapNotNull(TileParser::envelope), next, bestand)
+        else FeedInbox(false, list.mapNotNull(CardParser::fromJson), emptyList(), next, bestand)
+    }
+
+    /**
+     * /events mit `X-PDC-Format: tiles-1` (Kopf und `?format=tiles-1`). Ereignisse `card`, `bestand`, `entfernt`.
+     * Zuerst kommt [FeedEvent.Format] aus dem Antwortkopf; danach je nach Format Hüllen oder Karten.
+     */
+    fun feed(since: Long): Flow<FeedEvent> = callbackFlow {
+        val req = request(url("events", "since" to since.toString(), "format" to TILES))
+            .header("Accept", "text/event-stream")
+            .header(FORMAT_HEADER, TILES)
+            .get().build()
+        var tiles = false
+        val listener = object : EventSourceListener() {
+            override fun onOpen(eventSource: EventSource, response: Response) {
+                tiles = response.header(FORMAT_HEADER) == TILES
+                if (trySendBlocking(FeedEvent.Format(tiles)).isFailure) eventSource.cancel()
+            }
+
+            override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
+                val ev: FeedEvent? = when (type ?: "card") {
+                    "card" -> if (tiles) TileParser.envelope(data)?.let { FeedEvent.Envelope(it) }
+                    else FeedEvent.LegacyCard(CardParser.parse(data, id?.toLongOrNull()))
+                    "bestand" -> parseObject(data)?.let { ids(it["ids"]) }?.let { FeedEvent.Bestand(it) }
+                    "entfernt" -> parseObject(data)?.let {
+                        FeedEvent.Removed((it["id"] as? JsonPrimitive)?.longOrNull, (it["key"] as? JsonPrimitive)?.contentOrNull)
+                    }
+                    else -> null
+                }
+                // wie events(): bei langsamer Verarbeitung warten statt verlieren
+                if (ev != null && trySendBlocking(ev).isFailure) eventSource.cancel()
+            }
+
+            override fun onClosed(eventSource: EventSource) {
+                close(IOException("Stream beendet"))
+            }
+
+            override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) {
+                val status = response?.code ?: 0
+                close(if (status != 0) ApiException(status, describe(status)) else (t ?: IOException("Stream abgebrochen")))
+            }
+        }
+        val source = EventSources.createFactory(sseClient).newEventSource(req, listener)
+        awaitClose { source.cancel() }
+    }
+
+    private fun parseObject(data: String): JsonObject? = try {
+        json.parseToJsonElement(data) as? JsonObject
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun ids(e: Any?): Set<Long>? = (e as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.longOrNull }?.toSet()
+
+    // ------------------------------------------------------------ Kopplung (ohne Schlüssel)
+
+    /** `POST /geraet/v1/kopplung`: Code für die Bestätigung auf /karten/ holen. */
+    suspend fun pairingStart(art: String = "g1", name: String = "G1 Communicator"): PairingStart {
+        val body = buildJsonObject { put("art", art); put("name", name) }.toString()
+        val o = callJson(request(url("geraet/v1/kopplung"), auth = false).post(body.toRequestBody(JSON)).build())
+        val secret = (o["kopplung"] as? JsonPrimitive)?.contentOrNull
+        val code = (o["code"] as? JsonPrimitive)?.contentOrNull
+        if (secret.isNullOrBlank() || code.isNullOrBlank()) throw IOException("Antwort des Servers unlesbar")
+        return PairingStart(
+            secret, code,
+            ttlSeconds = (o["ablauf"] as? JsonPrimitive)?.intOrNull ?: 600,
+            intervalSeconds = ((o["intervall"] as? JsonPrimitive)?.intOrNull ?: 5).coerceIn(1, 60),
+        )
+    }
+
+    /** `POST /geraet/v1/kopplung/abholen`: 202 = offen, 200 = Schlüssel, 410 = abgelaufen bzw. abgeholt. */
+    suspend fun pairingFetch(secret: String): PairingResult {
+        val body = buildJsonObject { put("kopplung", secret) }.toString()
+        val o = try {
+            callJson(request(url("geraet/v1/kopplung/abholen"), auth = false).post(body.toRequestBody(JSON)).build())
+        } catch (e: ApiException) {
+            if (e.status == 410) return PairingResult.Expired
+            throw e
+        }
+        val key = (o["schluessel"] as? JsonPrimitive)?.contentOrNull
+        return if (key.isNullOrBlank()) PairingResult.Pending
+        else PairingResult.Done(key, (o["geraet"] as? JsonPrimitive)?.contentOrNull, (o["name"] as? JsonPrimitive)?.contentOrNull)
+    }
+
     /** Server-Sent Events ab since. Ereignisse: Karten; Ende mit Fehler bei Abbruch. */
     fun events(since: Long): Flow<Card> = callbackFlow {
         val req = request(url("events", "since" to since.toString()))
@@ -156,16 +285,18 @@ class ApiClient(
         awaitClose { source.cancel() }
     }
 
-    private suspend fun callJson(req: Request): JsonObject = withContext(Dispatchers.IO) {
-        val body = execute(http.newCall(req))
+    private suspend fun callJson(req: Request): JsonObject = callJsonWithHeaders(req).first
+
+    private suspend fun callJsonWithHeaders(req: Request): Pair<JsonObject, Headers> = withContext(Dispatchers.IO) {
+        val (body, headers) = execute(http.newCall(req))
         try {
-            json.parseToJsonElement(body.ifBlank { "{}" }).jsonObject
+            json.parseToJsonElement(body.ifBlank { "{}" }).jsonObject to headers
         } catch (e: Exception) {
             throw IOException("Antwort des Servers unlesbar")
         }
     }
 
-    private suspend fun execute(call: Call): String = suspendCancellableCoroutine { cont ->
+    private suspend fun execute(call: Call): Pair<String, Headers> = suspendCancellableCoroutine { cont ->
         cont.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
@@ -176,7 +307,7 @@ class ApiClient(
                 response.use {
                     val text = try { it.body.string() } catch (e: IOException) { cont.resumeWithException(e); return }
                     if (!it.isSuccessful) cont.resumeWithException(ApiException(it.code, describe(it.code)))
-                    else cont.resume(text)
+                    else cont.resume(text to it.headers)
                 }
             }
         })
@@ -184,6 +315,8 @@ class ApiClient(
 
     companion object {
         const val CHUNK_MAX = 64 * 1024
+        const val FORMAT_HEADER = "X-PDC-Format"
+        const val TILES = "tiles-1"
         private val JSON = "application/json".toMediaType()
         private val TEXT = "text/plain; charset=utf-8".toMediaType()
         private val OCTET = "application/octet-stream".toMediaType()
@@ -209,7 +342,9 @@ class ApiClient(
             403 -> "Kein Zugang: Tailscale-Konto nicht freigegeben (403)"
             404 -> "Nicht gefunden (404)"
             409 -> "Aufnahme unvollständig (409)"
+            410 -> "Karte nicht mehr aktuell (410)"
             413 -> "Zu groß (413)"
+            429 -> "Zu viele Anfragen, später erneut (429)"
             in 500..599 -> "Serverfehler ($status)"
             else -> "HTTP $status"
         }
