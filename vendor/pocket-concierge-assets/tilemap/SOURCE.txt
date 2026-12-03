@@ -1,0 +1,4 @@
+Quelle: https://github.com/merlinbecker/pocket-concierge.git
+Commit: b2186f3741e23dff0deb4b34f71570e17aaf34dc
+Dateien: assets/tilemap/pocket-table-8-16.png, assets/tilemap/pocket.json
+Geholt mit: tools/assets/sync-tilemap.sh
