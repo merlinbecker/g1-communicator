@@ -25,6 +25,9 @@ jobs:
 
       - name: Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # Standard wäre "tools platform-tools"; das Paket "tools" gibt es nicht mehr, sdkmanager bricht ab
+          packages: "platform-tools"
 
       - name: SDK-Pakete (Platform 37.1, NDK, CMake)
         run: |
