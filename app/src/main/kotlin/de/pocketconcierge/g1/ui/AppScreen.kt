@@ -98,11 +98,32 @@ private fun MainScreen(c: Communicator, state: UiState, onNavigate: (Screen) -> 
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         StatusBlock(state)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val frame = state.tileFrame
+        if (state.tiles && frame != null) {
+            // Format tiles-1 (Spec 002): dasselbe Bild 576×136 wie auf der Brille, Tippen = A
+            val image = remember(frame) { frame.toImageBitmap(RenderProfile.G1_576X136) }
+            Image(
+                bitmap = image,
+                contentDescription = "Karte auf der Brille",
+                filterQuality = FilterQuality.None,
+                contentScale = ContentScale.FillWidth,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(576f / 136f)
+                    .background(Color.Black)
+                    .pointerInput(Unit) { detectTapGestures { c.command(Command.Confirm) } },
+            )
+            Text(
+                (if (state.tileCount == 0) "Noch keine Karten" else "Tile-Karten (tiles-1) · ${state.tileCount}") +
+                    (if (state.tileStatus.isNotBlank()) " · ${state.tileStatus}" else "") +
+                    (if (!state.headUp) " · Kopf gesenkt: Brille aus" else ""),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = profile == RenderProfile.G1_576X136, onClick = { profile = RenderProfile.G1_576X136 }, label = { Text("Brille 576×136") })
             FilterChip(selected = profile == RenderProfile.CARD_400X240, onClick = { profile = RenderProfile.CARD_400X240 }, label = { Text("Karte 400×240") })
         }
-        if (snap != null) {
+        if (snap != null && !state.tiles) {
             val image = remember(snap, profile) {
                 c.renderer.render(profile, snap.card, snap.view, snap.nav).bitmap.toImageBitmap(profile)
             }

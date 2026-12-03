@@ -24,6 +24,9 @@ object G1Protocol {
     const val CMD_AUDIO = 0xF1
     const val CMD_EVENT = 0xF5
     const val CMD_INIT = 0xF4
+    /** Winkel für „Kopf gehoben“ (0–60°), nur an rechts (Quellen: research.md von Spec 002). */
+    const val CMD_HEAD_UP_ANGLE = 0x0B
+    const val HEAD_UP_ANGLE_MAX = 60
     const val RESP_OK = 0xC9
     const val RESP_FAIL = 0xCA
 
@@ -34,6 +37,9 @@ object G1Protocol {
     // Ereignisse der TouchBar (zweites Byte nach 0xF5)
     const val EVT_DOUBLE_TAP = 0x00
     const val EVT_SINGLE_TAP = 0x01
+    /** Kopf gehoben bzw. gesenkt. Nicht in der Demo; Quellen: specs/002-tiles-kopf-controller/research.md. */
+    const val EVT_HEAD_UP = 0x02
+    const val EVT_HEAD_DOWN = 0x03
     const val EVT_SILENT_ON = 0x04
     const val EVT_SILENT_OFF = 0x05
     const val EVT_AI_START = 0x17
@@ -61,6 +67,11 @@ object G1Protocol {
     fun micOn(on: Boolean) = byteArrayOf(CMD_MIC.toByte(), if (on) 1 else 0)
 
     fun exit() = byteArrayOf(CMD_EXIT.toByte())
+
+    /** `[0x0B, winkel, 0x01]`, Winkel auf 0–60 begrenzt; drittes Byte fest 0x01 (wie MentraOS und even_glasses). */
+    fun headUpAngle(degrees: Int) = byteArrayOf(CMD_HEAD_UP_ANGLE.toByte(), degrees.coerceIn(0, HEAD_UP_ANGLE_MAX).toByte(), 0x01)
+
+    fun isHeadUpAngleOk(r: ByteArray) = r.size > 1 && (r[0].toInt() and 0xff) == CMD_HEAD_UP_ANGLE && (r[1].toInt() and 0xff) == RESP_OK
 
     fun init() = byteArrayOf(CMD_INIT.toByte(), 0x01)
 
@@ -124,6 +135,8 @@ object G1Protocol {
     sealed interface Event {
         data class Tap(val side: Side) : Event
         data object DoubleTap : Event
+        /** Kopf gehoben ([up] = true) bzw. gesenkt. */
+        data class Head(val up: Boolean) : Event
         data object TalkStart : Event
         data object TalkStop : Event
         data class Silent(val on: Boolean) : Event
@@ -138,6 +151,8 @@ object G1Protocol {
             CMD_EVENT -> when (if (b.size > 1) b[1].toInt() and 0xff else -1) {
                 EVT_DOUBLE_TAP -> Event.DoubleTap
                 EVT_SINGLE_TAP -> Event.Tap(side)
+                EVT_HEAD_UP -> Event.Head(true)
+                EVT_HEAD_DOWN -> Event.Head(false)
                 EVT_SILENT_ON -> Event.Silent(true)
                 EVT_SILENT_OFF -> Event.Silent(false)
                 EVT_AI_START -> Event.TalkStart

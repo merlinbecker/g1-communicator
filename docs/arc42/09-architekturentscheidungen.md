@@ -41,3 +41,23 @@
 ## ADR-009: Aufnahme bleibt als Datei bis zur Quittung
 **Entscheidung**: PCM direkt in `*.pcm`, nach Ende `*.ready`; Upload-Schleife arbeitet alle `*.ready` ab, setzt per `GET /rec/{id}` fort, löscht erst nach `done` = 200. Abgebrochene `*.pcm` (App beendet) werden beim Start übernommen.
 **Folgen**: keine Aufnahme geht still verloren; 400/404/413 werden angezeigt und verworfen.
+
+## ADR-010: Tile-Raster vom Server (tiles-1), eigener Renderer nur als Rückfall
+**Kontext**: Der Server rendert Karten seit seiner Spec 042 je Geräteprofil als Raster aus Tile-IDs; Web, R1 und Playdate zeichnen nur noch Tiles. Der eigene Kotlin-Renderer (ADR-001) bildet `render.js` nach und kann davon abweichen.
+**Entscheidung**: Die App fragt mit `X-PDC-Format: tiles-1` und setzt die gelieferten Raster mit der gebündelten Tilemap `pocket` zusammen. Fehlt der Antwortkopf (alter Server), bleibt der Weg aus Spec 001. Eigener Cursor und eigener Speicher je Format; ein Formatwechsel verbindet sofort neu.
+**Folgen**: gleiches Bild wie auf `/karten/`, weniger Logik in der App; neue Glyphs brauchen ein neues APK (`tools/assets/sync-tilemap.sh`). Zwei Darstellungswege bis alle Server `tiles-1` können.
+
+## ADR-011: Profil g1-576x136 als Client-Konstante, Seiten auch für die Basis
+**Kontext**: Das Profil fehlt noch im Server; die Brille zeigt nur 8 Zeilen à 16 px. Im Vertrag scrollt nur ein Fenster, die Basis nie.
+**Entscheidung**: `TileProfile.G1` = 72 × 8 Zellen, Versatz (0, 4), Fensterfläche 72 × 8 ab (0, 0). Ist ein Raster höher, scrollt es mit festen Zeilen (`fix`); ←→ blättert seitenweise, ↑↓ folgt den Fokuszielen, ohne Ziele seitenweise.
+**Folgen**: eine Stelle für alle Werte; weicht der Server ab, ändert sich nur die Konstante. Jedes Blättern ist eine volle BMP-Übertragung.
+
+## ADR-012: Kopf heben/senken steuert die Anzeige
+**Kontext**: Die G1 meldet `F5 02`/`F5 03` (nicht in der Demo, vier öffentliche Quellen, Spec 002 research.md). Die Brille kann beim Kopfheben ihr eigenes Dashboard zeigen.
+**Entscheidung**: Gesenkt → `0x18` und keine Übertragung; gehoben → aktuelles Bild neu senden, auch ohne Änderung. Startzustand „gehoben“, Schalter in den Einstellungen (Standard an), Winkel optional (`0x0B`, 0–60°). Während einer Aufnahme bleibt die Anzeige an.
+**Folgen**: weniger Übertragungen bei gesenktem Kopf. Stimmen die Codes am Gerät nicht, bleibt alles wie vorher (nur „gehoben“).
+
+## ADR-013: USB-Gamepad über eine eigene Sprechtaste und wählbare Belegung
+**Kontext**: Ein USB-Gamepad am Handy soll Push-to-Talk sein. Android liefert es wie ein Bluetooth-Gamepad; die Busart ist keine öffentliche API.
+**Entscheidung**: Logische Taste `TALK` in der `InputMachine` (drücken = `TalkStart`, loslassen = `TalkStop`), Belegung „USB-Gamepad“ mit A = `TALK`, X = „A kurz“; „Sprechtaste anlernen“ setzt eine andere Taste. Xbox-Belegung bleibt Standard.
+**Folgen**: keine Erkennung nötig, Xbox-Logik unverändert; der Nutzer wählt die Belegung einmal.

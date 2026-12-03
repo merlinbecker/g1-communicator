@@ -60,4 +60,17 @@ class G1ProtocolTest {
         assertEquals(9, a.seq)
         assertArrayEquals(bytes(1, 2, 3), a.data)
     }
+
+    /** Spec 002: Kopf heben/senken (Quellen in specs/002-tiles-kopf-controller/research.md) und Winkelbefehl. */
+    @Test fun headEventsAndAngle() {
+        val R = G1Protocol.Side.RIGHT
+        assertEquals(G1Protocol.Event.Head(true), G1Protocol.parseIncoming(R, bytes(0xF5, 0x02)))
+        assertEquals(G1Protocol.Event.Head(false), G1Protocol.parseIncoming(R, bytes(0xF5, 0x03)))
+        assertEquals(G1Protocol.Event.Head(true), G1Protocol.parseIncoming(G1Protocol.Side.LEFT, bytes(0xF5, 0x02)))
+        assertArrayEquals(bytes(0x0B, 30, 0x01), G1Protocol.headUpAngle(30))
+        assertArrayEquals(bytes(0x0B, 60, 0x01), G1Protocol.headUpAngle(90))
+        assertArrayEquals(bytes(0x0B, 0, 0x01), G1Protocol.headUpAngle(-5))
+        assertTrue(G1Protocol.isHeadUpAngleOk(bytes(0x0B, 0xC9)))
+        assertEquals(false, G1Protocol.isHeadUpAngleOk(bytes(0x0B, 0xCA)))
+    }
 }
