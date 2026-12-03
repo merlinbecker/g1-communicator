@@ -3,6 +3,8 @@ package de.pocketconcierge.g1
 import de.pocketconcierge.g1.render.Bitmap1
 import de.pocketconcierge.g1.render.CardRenderer
 import de.pocketconcierge.g1.render.RenderAssets
+import de.pocketconcierge.g1.tiles.TileComposer
+import de.pocketconcierge.g1.tiles.Tilemap
 import java.io.File
 
 /** Gemeinsame Testhilfen: Assets aus vendor/ (Pfade per Systemproperty aus app/build.gradle.kts). */
@@ -14,6 +16,11 @@ object TestAssets {
 
     val assets: RenderAssets by lazy { RenderAssets.load { File(assetsDir, it).readBytes() } }
     val renderer by lazy { CardRenderer(assets) }
+
+    /** Tilemap pocket aus vendor/ und Testraster aus tools/assets/tile_goldens.py (src/test/resources/tiles). */
+    val tilemap: Tilemap by lazy { Tilemap.load { File(assetsDir, it).readBytes() } }
+    val composer by lazy { TileComposer(tilemap) }
+    val tilesDir: File get() = File(goldenDir.parentFile, "tiles")
 
     /** PBM (P4): Standardformat für 1-Bit-Bilder, mit jedem Bildbetrachter zu öffnen. */
     fun toPbm(b: Bitmap1): ByteArray {

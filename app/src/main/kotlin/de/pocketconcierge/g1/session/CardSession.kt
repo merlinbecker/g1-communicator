@@ -18,6 +18,8 @@ data class Interaction(
     val item: String? = null,
     /** Für die Statuszeile, z. B. „vorgemerkt“. */
     val label: String,
+    /** Nur einmal senden, ohne Wiederholung und ohne Meldung (z. B. `close`, Spec 045 im Server-Repo). */
+    val once: Boolean = false,
 )
 
 /** Momentaufnahme für UI und Brille. */
