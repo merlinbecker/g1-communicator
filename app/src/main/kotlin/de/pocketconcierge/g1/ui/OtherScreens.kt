@@ -15,6 +15,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,10 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
 import de.pocketconcierge.g1.Communicator
+import de.pocketconcierge.g1.PairState
 import de.pocketconcierge.g1.UiState
 import de.pocketconcierge.g1.data.AppSettings
 import de.pocketconcierge.g1.input.KeyMap
@@ -54,7 +59,7 @@ fun SettingsScreen(c: Communicator, state: UiState, onRequestPermissions: () -> 
         )
         OutlinedTextField(
             value = token, onValueChange = { token = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            label = { Text(if (s.hasToken) "Geräte-Token (gespeichert, leer lassen = behalten)" else "Geräte-Token") },
+            label = { Text(if (s.hasToken) "Geräteschlüssel pkd_… bzw. Token (gespeichert, leer lassen = behalten)" else "Geräteschlüssel pkd_… bzw. Token (oder unten koppeln)") },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         )
@@ -81,6 +86,7 @@ fun SettingsScreen(c: Communicator, state: UiState, onRequestPermissions: () -> 
             }) { Text("Verbindung prüfen") }
         }
         result?.let { Text(it) }
+        PairingBlock(c, url)
 
         HorizontalDivider()
         Text("Brille", style = MaterialTheme.typography.titleMedium)
@@ -110,12 +116,97 @@ fun SettingsScreen(c: Communicator, state: UiState, onRequestPermissions: () -> 
         }
 
         HorizontalDivider()
+        Text("Kopfbewegung", style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Switch(checked = s.headControl, onCheckedChange = { c.setHeadControl(it) })
+            Text("Kopf heben zeigt die Karte, Kopf senken blendet sie aus", modifier = Modifier.weight(1f))
+        }
+        var angle by remember(s.headUpAngle) { mutableStateOf(s.headUpAngle?.toString() ?: "") }
+        var angleInfo by remember { mutableStateOf<String?>(null) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = angle, onValueChange = { v -> angle = v.filter { it.isDigit() }.take(2) }, singleLine = true,
+                label = { Text("Winkel 0–60° (leer = Brille entscheidet)") }, modifier = Modifier.weight(1f),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            OutlinedButton(onClick = {
+                scope.launch {
+                    val deg = angle.toIntOrNull()?.coerceIn(0, 60)
+                    val ok = c.setHeadUpAngle(deg)
+                    angleInfo = when {
+                        deg == null -> "Kein Winkel gesetzt"
+                        ok -> "Winkel $deg° an die Brille gesendet"
+                        else -> "Gespeichert, wird beim nächsten Verbinden gesendet"
+                    }
+                }
+            }) { Text("Setzen") }
+        }
+        angleInfo?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+
+        HorizontalDivider()
         Text("Controller-Belegung", style = MaterialTheme.typography.titleMedium)
-        val swapped = KeyMap.parse(s.keyMap) == KeyMap.SWAPPED_AB
+        val km = KeyMap.parse(s.keyMap)
+        val swapped = km == KeyMap.SWAPPED_AB
+        val usb = km.talkKey != null
+        val learning by c.learnTalkKey.collectAsState()
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !swapped, onClick = { scope.launch { c.settings.setKeyMap(KeyMap.DEFAULT.serialize()) } }, label = { Text("Standard (Xbox)") })
+            FilterChip(selected = !swapped && !usb, onClick = { scope.launch { c.settings.setKeyMap(KeyMap.DEFAULT.serialize()) } }, label = { Text("Standard (Xbox)") })
             FilterChip(selected = swapped, onClick = { scope.launch { c.settings.setKeyMap(KeyMap.SWAPPED_AB.serialize()) } }, label = { Text("A/B getauscht") })
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = usb, onClick = { scope.launch { c.settings.setKeyMap(KeyMap.USB_PTT.serialize()) } }, label = { Text("USB-Gamepad (A = Sprechen)") })
+            OutlinedButton(onClick = { c.learnTalkKey.value = !learning }) { Text(if (learning) "Abbrechen" else "Sprechtaste anlernen") }
+        }
+        Text(
+            when {
+                learning -> "Jetzt die gewünschte Taste am Gamepad drücken …"
+                usb -> "Sprechtaste: ${keyName(km.talkKey)} halten = Aufnahme, loslassen = senden. X = Aktion, B = zurück."
+                else -> "A kurz = Aktion, A halten = Sprechen, B = zurück."
+            },
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+private fun keyName(code: Int?): String = when (code) {
+    null -> "–"
+    KeyMap.KEYCODE_BUTTON_A -> "A"
+    KeyMap.KEYCODE_BUTTON_B -> "B"
+    KeyMap.KEYCODE_BUTTON_X -> "X"
+    KeyMap.KEYCODE_BUTTON_Y -> "Y"
+    else -> android.view.KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
+}
+
+/** Kopplung mit Gerätecode: Code anzeigen, auf /karten/ bestätigen lassen, Schlüssel abholen (Spec 002, US1). */
+@Composable
+private fun PairingBlock(c: Communicator, url: String) {
+    val p by c.pairing.collectAsState()
+    Text("Mit Gerätecode koppeln", style = MaterialTheme.typography.titleSmall)
+    Text(
+        "Die App holt einen Code vom Server. Auf der Seite /karten/ des Servers „Gerät anmelden → Gerät zeigt einen Code“ wählen und ihn eingeben. Danach holt die App ihren Geräteschlüssel selbst.",
+        style = MaterialTheme.typography.bodySmall,
+    )
+    when (val st = p) {
+        is PairState.Waiting -> {
+            OutlinedTextField(
+                value = st.code.chunked(4).joinToString(" "), onValueChange = {}, readOnly = true, singleLine = true,
+                label = { Text("Gerätecode") }, modifier = Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 32.sp),
+            )
+            val left = ((st.untilMs - System.currentTimeMillis()) / 60000).coerceAtLeast(0)
+            Text("Warte auf Bestätigung … (gültig noch etwa $left min)", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { c.cancelPairing() }) { Text("Abbrechen") }
+        }
+        PairState.Starting -> Text("Hole Code …")
+        is PairState.Done -> {
+            Text("Gekoppelt${st.name?.let { " als „$it“" } ?: ""}. Der Schlüssel ist verschlüsselt gespeichert.")
+            OutlinedButton(onClick = { c.startPairing(url) }) { Text("Neu koppeln") }
+        }
+        is PairState.Failed -> {
+            Text(st.message)
+            Button(onClick = { c.startPairing(url) }) { Text("Erneut koppeln") }
+        }
+        PairState.Idle -> Button(enabled = url.isNotBlank(), onClick = { c.startPairing(url) }) { Text("Mit Gerätecode koppeln") }
     }
 }
 

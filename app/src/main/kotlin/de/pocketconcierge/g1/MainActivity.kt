@@ -79,6 +79,18 @@ class MainActivity : ComponentActivity() {
     // Fehlalarm von Lint: super.dispatchKeyEvent ist die öffentliche Activity-Methode (androidx-Annotation nur für KeyEventDispatcher)
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (communicator.learnTalkKey.value && isGamepad(event)) {
+            // „Sprechtaste anlernen“ (Spec 002): erste Gamepad-Taste übernehmen, Loslassen schlucken
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                val learned = keyMap.withTalkKey(event.keyCode)
+                keyMap = learned
+                controllerLog.add("Sprechtaste: ${KeyEvent.keyCodeToString(event.keyCode)}")
+                communicator.learnTalkKey.value = false
+                input.reset()
+                lifecycleScope.launch { communicator.settings.setKeyMap(learned.serialize()) }
+            }
+            return true
+        }
         val b: Button? = keyMap.buttonFor(event.keyCode)
         if (b == null || !isGamepad(event)) return super.dispatchKeyEvent(event)
         val now = SystemClock.uptimeMillis()

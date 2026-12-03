@@ -5,12 +5,16 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import de.pocketconcierge.g1.card.Card
 import de.pocketconcierge.g1.card.CardParser
+import de.pocketconcierge.g1.tiles.TileEnvelope
+import de.pocketconcierge.g1.tiles.TileParser
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -32,6 +36,12 @@ data class AppSettings(
     val glassesRight: String? = null,
     val keyMap: String = "",
     val displayMode: String = MODE_BMP,
+    /** Kopf heben zeigt, Kopf senken blendet aus (Spec 002). */
+    val headControl: Boolean = true,
+    /** Winkel für „Kopf gehoben“ in Grad (0–60) oder null = an der Brille nichts ändern. */
+    val headUpAngle: Int? = null,
+    /** Zuletzt vom Server bestätigtes Format: true = tiles-1. */
+    val tilesFormat: Boolean = false,
 ) {
     companion object {
         const val MODE_BMP = "bmp"
@@ -50,6 +60,11 @@ class Settings(private val context: Context) {
         val MODE = stringPreferencesKey("display_mode")
         val SINCE = longPreferencesKey("since")
         val CARDS = stringPreferencesKey("cards")
+        val TILE_SINCE = longPreferencesKey("tile_since")
+        val TILE_CARDS = stringPreferencesKey("tile_cards")
+        val FORMAT_TILES = booleanPreferencesKey("format_tiles")
+        val HEAD_CONTROL = booleanPreferencesKey("head_control")
+        val HEAD_ANGLE = intPreferencesKey("head_up_angle")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { p -> fromPrefs(p) }
@@ -61,6 +76,9 @@ class Settings(private val context: Context) {
         glassesRight = p[K.RIGHT],
         keyMap = p[K.KEYMAP].orEmpty(),
         displayMode = p[K.MODE] ?: AppSettings.MODE_BMP,
+        headControl = p[K.HEAD_CONTROL] ?: true,
+        headUpAngle = p[K.HEAD_ANGLE],
+        tilesFormat = p[K.FORMAT_TILES] ?: false,
     )
 
     suspend fun current(): AppSettings = flow.first()
@@ -102,10 +120,38 @@ class Settings(private val context: Context) {
         }
     }
 
-    /** Server gewechselt: Cursor und Karten verwerfen. */
+    suspend fun setHeadControl(on: Boolean) = context.dataStore.edit { it[K.HEAD_CONTROL] = on }
+
+    suspend fun setHeadUpAngle(deg: Int?) = context.dataStore.edit {
+        if (deg == null) it.remove(K.HEAD_ANGLE) else it[K.HEAD_ANGLE] = deg.coerceIn(0, 60)
+    }
+
+    suspend fun setTilesFormat(on: Boolean) = context.dataStore.edit { it[K.FORMAT_TILES] = on }
+
+    /** Cursor und Hüllen im Format tiles-1 (eigener Cursor, wie der R1-Client). */
+    suspend fun tileSince(): Long = context.dataStore.data.first()[K.TILE_SINCE] ?: 0L
+
+    suspend fun saveTiles(since: Long, envelopes: List<TileEnvelope>) = context.dataStore.edit {
+        it[K.TILE_SINCE] = since
+        it[K.TILE_CARDS] = JsonArray(envelopes.map { e -> e.raw }).toString()
+    }
+
+    suspend fun loadTiles(): List<TileEnvelope> {
+        val s = context.dataStore.data.first()[K.TILE_CARDS] ?: return emptyList()
+        return try {
+            (Json.parseToJsonElement(s) as JsonArray).mapNotNull { (it as? JsonObject)?.let(TileParser::envelope) }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /** Server gewechselt: Cursor und Karten verwerfen (beide Formate). */
     suspend fun resetCards() = context.dataStore.edit {
         it.remove(K.SINCE)
         it.remove(K.CARDS)
+        it.remove(K.TILE_SINCE)
+        it.remove(K.TILE_CARDS)
+        it.remove(K.FORMAT_TILES)
     }
 }
 
