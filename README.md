@@ -4,9 +4,10 @@ Android-App (Kotlin), die die Datenbrille **Even Realities G1** und einen **Xbox
 
 - Zeigt die **Karten** des Concierge auf der Brille, im selben 1-Bit-Tilemap-Stil wie Web-UI und Playdate.
 - Bedienung wie am Playdate: Steuerkreuz, **A** (Aktionen, halten = sprechen), **B** (zurück). Die TouchBar der Brille dient als Rückfall.
+- Koppelt sich per Gerätecode beim Kartenverteiler und zeigt die Karten als **Tile-Raster** (`tiles-1`), die der Server für die Brille rendert. **Kopf heben** zeigt die Tageskarte, **Kopf senken** blendet sie aus. Ein **USB-Gamepad** am Handy dient als Sprechtaste.
 - Nimmt Sprache über das Brillenmikrofon auf (LC3), wandelt sie auf dem Handy in PCM um und schickt sie an den Server. Dort transkribiert **Voxtral** sie.
 
-> **Status:** Erster Rundlauf (F1–F6) ist umgesetzt: App baut, Unit-Tests und Lint sind grün. **Am echten Gerät noch nicht geprüft** – Spike und Abnahme stehen als Checklisten in [docs/spike.md](docs/spike.md) und [docs/abnahme/](docs/abnahme/). Gebaut nach Spec Kit ([specs/001-erster-rundlauf](specs/001-erster-rundlauf/)).
+> **Status:** Erster Rundlauf (F1–F6) und Spec 002 (Tile-Karten `tiles-1` mit Gerätecode-Kopplung, Kopf heben/senken, USB-Gamepad als Sprechtaste) sind umgesetzt: App baut, Unit-Tests und Lint sind grün. **Am echten Gerät noch nicht geprüft** – Spike und Abnahme stehen als Checklisten in [docs/spike.md](docs/spike.md) und [docs/abnahme/](docs/abnahme/). Gebaut nach Spec Kit ([specs/001-erster-rundlauf](specs/001-erster-rundlauf/), [specs/002-tiles-kopf-controller](specs/002-tiles-kopf-controller/)).
 
 ## Schnellstart
 
@@ -44,6 +45,7 @@ Voraussetzungen und Installation aufs Handy: [docs/bauanleitung.md](docs/bauanle
 
 - `docs/kontext/even-demo-readme.md` und übernommener Demo-Code: BSD 2-Clause, Copyright (c) 2024 even-realities, siehe [LICENSES/EvenDemoApp-BSD-2-Clause.txt](LICENSES/EvenDemoApp-BSD-2-Clause.txt).
 - `vendor/pocket-concierge-assets/fonts/`: aus Terminus abgeleitete Bitmap-Schrift, SIL Open Font License 1.1, siehe `vendor/pocket-concierge-assets/fonts/LICENSE-OFL.txt`.
+- `vendor/pocket-concierge-assets/tilemap/pocket-table-8-16.png` (Tilemap `pocket`): enthält die Zeichen derselben Schrift (OFL 1.1, wie oben), Hinweis in `vendor/pocket-concierge-assets/tilemap/README.md`; geholt mit `tools/assets/sync-tilemap.sh`.
 - liblc3 (`app/src/main/cpp/liblc3`): Apache-2.0 mit NOTICE, siehe [LICENSES/liblc3-Apache-2.0.txt](LICENSES/liblc3-Apache-2.0.txt).
 - `tools/plantuml/c4/`: lokale Kopie von C4-PlantUML (v2.14.0, leicht angepasst, siehe `VERSION`), MIT, Copyright (c) Ricardo Niepel, kirchsth and contributors, siehe [LICENSES/C4-PlantUML-MIT.txt](LICENSES/C4-PlantUML-MIT.txt). Nur Werkzeug für die Doku, nicht Teil der App.
 

@@ -44,6 +44,26 @@ adb logcat -s G1Link G1Glasses Communicator G1Service
 - [ ] `/events` liefert neue Karten live (Zeit bis Vorschau): ____ s
 - [ ] `/rec`: Aufnahme kommt an, Datei wird danach gelöscht.
 
+## 7. Kopf heben/senken und Tile-Karten (Spec 002)
+
+Die Codes stehen **nicht** in der offiziellen Demo. Recherche (nur öffentliche Quellen, Fundstellen in [specs/002-tiles-kopf-controller/research.md](../specs/002-tiles-kopf-controller/research.md)):
+
+| Quelle | Fundstelle | Aussage |
+| --- | --- | --- |
+| MentraOS, `mobile/modules/bluetooth-sdk/android/src/main/java/com/mentra/bluetoothsdk/sgcs/G1.kt` | `0xF5` + `0x02` „HEAD UP MOVEMENT DETECTED“, `0x03` „HEAD DOWN“, nur vom rechten Bügel ausgewertet | bestätigt |
+| new299/G1BLEManager, `Sources/G1BLEManager/G1BLEManager.swift` | `case 245: //0xF5` → `case 2: headUp()`, `case 3: headDown()` | bestätigt |
+| mafik/keyer, `src/g1.cpp` | `case 0x02: OnHeadUp`, `case 0x03: OnHeadStraight` | bestätigt |
+| AGiXT/mobile, „Even Realities G1 BLE Protocol.txt“ | `F5 02 Head Up`, `F5 03 Head Down`; Winkel `0x0B <0–60> 0x01` an rechts | bestätigt |
+| EvenDemoApp (README), emingenc/even_glasses | keine Kopf-Codes; even_glasses: `HEADUP_ANGLE = 0x0B`, 0–60 | – |
+
+Am Gerät prüfen (Checkliste auch in [abnahme/rundlauf-2.md](abnahme/rundlauf-2.md)):
+- [ ] Kopf heben meldet `F5 02` (Log `G1Link`), von welchem Bügel: ____
+- [ ] Kopf senken meldet `F5 03`: ja / nein
+- [ ] Winkel setzen (`0x0B`, z. B. 30°) wird mit `0B C9` quittiert: ja / nein
+- [ ] Beim Kopfheben erscheint zuerst das Dashboard der Brille: ja / nein, Dauer ____ ms bis unser Bild steht
+- [ ] Tile-Karte 576×136: oberer und unterer Rand (je 4 px) sichtbar? Text vollständig lesbar? ____
+- [ ] Dauer einer Tile-Übertragung (Status „letzte Übertragung“): ____ ms
+
 ## Entscheidungen nach dem Spike
 | Punkt | Ergebnis | Folge |
 | --- | --- | --- |

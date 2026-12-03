@@ -1,6 +1,6 @@
 # Bauanleitung
 
-> **Status:** Ausgefüllt am 2026-11-29. Weg B (Kommandozeile) ist in einer Linux-Umgebung von vorn geprüft: `assembleDebug`, `testDebugUnitTest` und `lintDebug` laufen durch. Weg A und die Einrichtung am Handy (Abschnitt 3) sind beschrieben, aber noch **nicht am Gerät geprüft** (siehe `docs/abnahme/`). Zielgruppe: ein Mensch ohne Android-Erfahrung.
+> **Status:** Ausgefüllt am 2026-11-29, ergänzt am 2026-12-03 (Spec 002: Kopplung mit Gerätecode, Tile-Karten, Kopfbewegung, USB-Gamepad). Weg B (Kommandozeile) ist in einer Linux-Umgebung von vorn geprüft: `assembleDebug`, `testDebugUnitTest` und `lintDebug` laufen durch. Weg A und die Einrichtung am Handy (Abschnitt 3) sind beschrieben, aber noch **nicht am Gerät geprüft** (siehe `docs/abnahme/`). Zielgruppe: ein Mensch ohne Android-Erfahrung.
 
 ## 0. Zwei Wege
 
@@ -82,6 +82,14 @@ Golden-Bilder des Renderers neu erzeugen (nur nach gewollten Änderungen an der 
 ./gradlew testDebugUnitTest -Pg1.updateGolden=true
 ```
 
+**Tilemap `pocket` und Tile-Goldens** (Format `tiles-1`, Spec 002). Die Tilemap liegt gebündelt unter `vendor/pocket-concierge-assets/tilemap/` und kommt ins APK; die App lädt nichts nach. Neue Fassung aus dem Server-Repo holen (klont nur lesend, Python 3 nötig), danach die Referenzbilder neu erzeugen und die Tests laufen lassen:
+
+```sh
+tools/assets/sync-tilemap.sh                 # oder: tools/assets/sync-tilemap.sh <pfad-zu-einem-klon>
+python3 -I tools/assets/tile_goldens.py      # Testraster und Referenzbilder (unabhängig vom Kotlin-Code)
+./gradlew testDebugUnitTest
+```
+
 **Typische Fehler**
 
 | Meldung | Lösung |
@@ -116,8 +124,14 @@ adb devices                    # Gerät muss als "device" erscheinen, nicht "una
 1. App öffnen. Beim ersten Start fragt Android nach Berechtigungen: **Geräte in der Nähe** (Bluetooth), **Mikrofon** und **Benachrichtigungen** erlauben. Fehlt eine, zeigt die App oben „Berechtigungen“.
 2. **Einstellungen** öffnen.
 3. **Server-Adresse:** `https://<maschine>.<tailnet>.ts.net` (ohne Pfad, nur `https://`).
-4. **Geräte-Token:** vom Server-Betreiber, steht dort als `PDC_TOKEN` in `/etc/pocket-concierge/server.env`. Nur in die App eintippen, nie in Chats oder Dateien kopieren. Die App speichert es verschlüsselt; das Feld bleibt danach leer („gespeichert, leer lassen = behalten“).
-5. **Speichern**, dann **Verbindung prüfen**: muss Server und Spracherkennung als bereit melden. Steht dort „Spracherkennung auf dem Server nicht eingerichtet“, gehen nur Text und Auswahl.
+4. **Koppeln mit Gerätecode (empfohlen, Server mit Kartenverteiler):**
+   1. **Mit Gerätecode koppeln** tippen. Die App zeigt groß einen Code mit 8 Zeichen (Beispiel: `ABCD 2345`), gültig 10 Minuten.
+   2. Am Rechner im Tailnet die Seite `/karten/` des Servers öffnen (z. B. `https://example.ts.net/karten/`) → **Gerät anmelden** → **Gerät zeigt einen Code** → Code eingeben, Name z. B. „G1“.
+   3. Binnen weniger Sekunden meldet die App „Gekoppelt“. Sie hat ihren eigenen Geräteschlüssel (`pkd_…`) abgeholt und verschlüsselt gespeichert; er erscheint nirgends. Die Verbindung startet von selbst.
+   4. Meldungen: „Code abgelaufen“ → erneut koppeln. „Server kennt die Kopplung nicht (404)“ → Adresse prüfen. „Zu viele Kopplungen (429)“ → später erneut.
+5. **Oder von Hand:** Feld **Geräteschlüssel bzw. Token**: einen Schlüssel `pkd_…` (auf `/karten/` „Gerät mit Schlüssel“) oder das alte gemeinsame Token (`PDC_TOKEN` in `/etc/pocket-concierge/server.env`). Nur in die App eintippen, nie in Chats oder Dateien kopieren. Die App speichert ihn verschlüsselt; das Feld bleibt danach leer („gespeichert, leer lassen = behalten“).
+6. **Speichern**, dann **Verbindung prüfen**: muss Server und Spracherkennung als bereit melden. Steht dort „Spracherkennung auf dem Server nicht eingerichtet“, gehen nur Text und Auswahl.
+7. **Format:** Kann der Server Tile-Karten (`tiles-1`), zeigt die Startseite „Tile-Karten (tiles-1)“ unter der Vorschau. Die Karten sehen dann aus wie in der Vorschau auf `/karten/`. Sonst zeichnet die App die Karten selbst wie bisher.
 
 ### 3.3 Brille koppeln
 1. Die offizielle **Even-App** beenden (in Android: Einstellungen → Apps → Even → **Beenden erzwingen**) bzw. dort die Brille trennen. Jeder Bügel nimmt nur eine Verbindung an.
@@ -131,6 +145,19 @@ adb devices                    # Gerät muss als "device" erscheinen, nicht "una
 2. Android → Einstellungen → Bluetooth → neues Gerät → „Xbox Wireless Controller“.
 3. In der App → **Controller testen**: jede Taste einmal drücken; jede Eingabe erscheint in der Liste. Sind A und B vertauscht: Einstellungen → Controller-Belegung → **A/B getauscht**.
 4. Controller-Tasten wirken nur, solange die App im Vordergrund ist. Die App hält dazu den Bildschirm an und läuft auch über dem Sperrbildschirm.
+
+### 3.4a USB-Gamepad als Sprechtaste
+1. Ein normales USB-Gamepad mit einem **USB-OTG-Adapter** (USB-C auf USB-A) ans Handy stecken. Android erkennt es ohne Kopplung.
+2. App → **Einstellungen** → Controller-Belegung → **USB-Gamepad (A = Sprechen)**.
+3. **A halten** = Aufnahme läuft sofort, **loslassen** = Ende und Upload. **X** = Aktion (wie „A kurz“ beim Xbox-Controller), **B** = zurück, Steuerkreuz wie gewohnt.
+4. Andere Taste zum Sprechen: **Sprechtaste anlernen** tippen und die gewünschte Taste am Gamepad drücken.
+5. In **Controller testen** prüfen, dass Drücken und Loslassen ankommen. Auch hier gilt: nur mit der App im Vordergrund.
+
+### 3.4b Kopf heben und senken
+1. Einstellungen → Kopfbewegung → **Kopf heben zeigt die Karte, Kopf senken blendet sie aus** (Standard an).
+2. Kopf heben: die Brille zeigt die Tageskarte (bzw. ein offenes Fenster). Kopf senken: die Anzeige geht aus. Während einer Aufnahme bleibt sie an.
+3. Optional **Winkel** (0–60°) eintragen und **Setzen**: ab diesem Winkel gilt der Kopf als gehoben. Leer lassen = die Brille behält ihre Einstellung.
+4. Zeigt die Brille beim Kopfheben kurz ihr eigenes Dashboard oder reagiert nicht: Schalter aus und die Beobachtung in `docs/abnahme/rundlauf-2.md` notieren.
 
 ### 3.5 Akku-Optimierung ausnehmen
 Damit Android den Dienst nicht beendet: Einstellungen → Apps → G1 Communicator → **Akku** → **Nicht eingeschränkt** (bzw. „Akkuverbrauch → Uneingeschränkt“). Die Benachrichtigung „G1 Communicator“ muss sichtbar bleiben.
@@ -153,6 +180,10 @@ Damit Android den Dienst nicht beendet: Einstellungen → Apps → G1 Communicat
 | TouchBar Doppeltipp | B |
 | TouchBar links lang | Sprechen (Ende durch Loslassen) |
 | Handy | dieselben Tasten unter der Vorschau; Tippen in die Vorschau wählt Eintrag bzw. Aktion |
+| USB-Gamepad (Belegung „USB-Gamepad“) | A halten = Sprechen sofort, loslassen = senden; X = Aktion; B, Steuerkreuz wie oben |
+| Kopf heben / senken | Karte zeigen / Anzeige aus (abschaltbar) |
+
+Bei **Tile-Karten** (`tiles-1`) gibt es kein Aktionen-Overlay: A auf einem To-do hakt direkt ab (sofort „vorgemerkt“), noch einmal A macht es wieder offen; in einem Fenster schickt A die gewählte Antwort, B schließt es. Ist eine Karte höher als die Brille, blättert ←→ seitenweise (Status „S1/2“), ↑↓ bzw. Tipp links/rechts gehen von Eintrag zu Eintrag und blättern mit. Tippen in die Vorschau wirkt wie A.
 
 ## 5. Fehlerbehebung
 
@@ -167,6 +198,9 @@ Damit Android den Dienst nicht beendet: Einstellungen → Apps → G1 Communicat
 | Controller-Tasten kommen nicht an | App nicht im Vordergrund, oder Controller anders belegt | App öffnen; „Controller testen“ prüfen; ggf. A/B tauschen |
 | „Spracherkennung auf dem Server nicht eingerichtet“ | `PDC_STT` am Server nicht gesetzt | Server-Betreiber; bis dahin Text und Auswahl nutzen |
 | „Zu kurz“ | A kürzer als 0,5 s gesprochen | länger halten |
+| „Karte nicht mehr aktuell“ | Karte auf dem Server gelöscht (410) | nichts tun, die aktuelle Fassung kommt von selbst |
+| Brille bleibt dunkel | Kopf gilt als gesenkt | Kopf heben oder Einstellungen → Kopfbewegung aus |
+| Gamepad-Taste spricht nicht | Belegung „Standard (Xbox)“ aktiv | Belegung „USB-Gamepad“ wählen bzw. Sprechtaste anlernen |
 | „Aufnahme wartet auf Netz“ | kein Netz | kommt automatisch an, sobald der Server erreichbar ist |
 | Karten kommen nur verspätet | Akku-Optimierung beendet den Dienst | Abschnitt 3.5 |
 | Bild auf der Brille invertiert/leer | BMP-Annahme passt nicht | Anzeige „Text (Rückfall)“, in `docs/spike.md` melden |

@@ -15,3 +15,9 @@ Format: Frage · Annahme bis zur Klärung · Status
 - Verhalten, wenn die offizielle Even-App verbunden ist · Verbindung scheitert oder ist instabil; Hinweis in der App, sie zu beenden · offen, Spike Punkt 1
 - Antwortet die Brille auf `0x16` (CRC) mit Erfolg oder Fehler, und muss danach etwas erneut gesendet werden? · Antwort `0x16 0xC9` = ok, sonst ein neuer Versuch bei der nächsten Änderung · offen, Spike Punkt 2
 - TouchBar: Kommen Tipp links/rechts als `0xF5 0x01` mit Seite aus dem Bügel? · Ja, die Seite ergibt sich aus dem Bügel, der das Ereignis schickt · offen, Rundlauf Schritt 5
+- (Spec 002) Profil `g1-576x136` im Server: Zelle 8×16, 72 × 8, Versatz (0, 4), Fensterfläche 72 × 8 ab (0, 0)? · ja, Werte aus dem Auftrag, Konstante `TileProfile.G1` · offen, Server-Wunsch
+- (Spec 002) Art `g1` bei der Kopplung: Was liefert ein Server ohne diese Art? · Gerät wird `playdate` (50 × 15); die App zeigt das Raster links und blättert · offen, Server-Wunsch
+- (Spec 002) Kommen „Kopf gehoben/gesenkt“ als `0xF5 0x02/0x03`, nur vom rechten Bügel? · ja laut MentraOS, G1BLEManager, keyer, AGiXT (Quellen in specs/002-tiles-kopf-controller/research.md); die App wertet beide Bügel aus · offen, rundlauf-2.md
+- (Spec 002) Zeigt die Brille beim Kopfheben ihr eigenes Dashboard über unserem Bild? · möglich (Einstellung der Even-App); die App sendet ihr Bild beim Kopfheben neu · offen, rundlauf-2.md
+- (Spec 002) Unterscheidet Android ein USB-Gamepad von einem Bluetooth-Gamepad? · nicht über eine öffentliche API; die Belegung wählt der Nutzer · erledigt (ADR-013)
+- (Spec 002) Lizenz der Nicht-Schrift-Zellen der Tilemaps `std` und `pocket` (Icons, Rahmen, Ziffern): Das Server-Repo hat keine Lizenzdatei · Werk desselben Eigentümers, Weitergabe im APK erlaubt; Lizenzangabe im Server-Repo erbeten (server-wuensche.md) · offen
