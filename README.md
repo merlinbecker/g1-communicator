@@ -45,7 +45,7 @@ Voraussetzungen und Installation aufs Handy: [docs/bauanleitung.md](docs/bauanle
 
 - `docs/kontext/even-demo-readme.md` und übernommener Demo-Code: BSD 2-Clause, Copyright (c) 2024 even-realities, siehe [LICENSES/EvenDemoApp-BSD-2-Clause.txt](LICENSES/EvenDemoApp-BSD-2-Clause.txt).
 - `vendor/pocket-concierge-assets/fonts/`: aus Terminus abgeleitete Bitmap-Schrift, SIL Open Font License 1.1, siehe `vendor/pocket-concierge-assets/fonts/LICENSE-OFL.txt`.
-- `vendor/pocket-concierge-assets/tilemap/pocket-table-8-16.png` (Tilemap `pocket`): enthält die Zeichen derselben Schrift (OFL 1.1, wie oben), Hinweis in `vendor/pocket-concierge-assets/tilemap/README.md`; geholt mit `tools/assets/sync-tilemap.sh`.
+- `vendor/pocket-concierge-assets/tilemap/pocket-table-8-16.png` (Tilemap `pocket`): aus pocket-concierge, dort unter MIT (Copyright (c) 2026 Merlin Becker); die enthaltenen Zeichen der Schrift bleiben unter OFL 1.1 (wie oben), Hinweis in `vendor/pocket-concierge-assets/tilemap/README.md`; geholt mit `tools/assets/sync-tilemap.sh`.
 - liblc3 (`app/src/main/cpp/liblc3`): Apache-2.0 mit NOTICE, siehe [LICENSES/liblc3-Apache-2.0.txt](LICENSES/liblc3-Apache-2.0.txt).
 - `tools/plantuml/c4/`: lokale Kopie von C4-PlantUML (v2.14.0, leicht angepasst, siehe `VERSION`), MIT, Copyright (c) Ricardo Niepel, kirchsth and contributors, siehe [LICENSES/C4-PlantUML-MIT.txt](LICENSES/C4-PlantUML-MIT.txt). Nur Werkzeug für die Doku, nicht Teil der App.
 
